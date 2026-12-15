@@ -42,7 +42,7 @@ export function stamp(date: Date) {
 }
 
 /** 원가 요약. 단가가 빠진 원료가 있으면 0원으로 치지 않고 "최소"로 쓴다. */
-function costText(response: OkResponse, extras: LogExtras) {
+export function costText(response: OkResponse, extras: LogExtras) {
   const { cost, rows } = response.result;
   const loss = extras.lossRate && extras.lossRate > 0 && extras.lossRate < 100 ? extras.lossRate : null;
   const lossText = loss === null ? "미입력" : `${r(loss, 1)}%`;

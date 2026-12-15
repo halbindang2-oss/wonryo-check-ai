@@ -79,8 +79,11 @@ async function hasPermission(handle: DirHandle) {
   return (await handle.requestPermission(opts)) === "granted";
 }
 
-/** 연구일지 폴더를 얻는다. 기억해 둔 게 없거나 pick이 true면 새로 고르게 한다. 버튼 클릭 안에서 불러야 한다. */
-async function getLogFolder(pick: boolean): Promise<DirHandle> {
+/**
+ * 연구일지 폴더를 얻는다. 기억해 둔 게 없거나 pick이 true면 새로 고르게 한다.
+ * 폴더 고르기·권한 묻기는 버튼을 누른 직후에만 되므로, 글꼴 받기처럼 오래 걸리는 일보다 먼저 불러야 한다.
+ */
+export async function openLogFolder(pick: boolean): Promise<DirHandle> {
   let handle = pick ? null : await loadHandle();
   if (handle && !(await hasPermission(handle))) handle = null;
   if (!handle) {
@@ -94,11 +97,16 @@ async function getLogFolder(pick: boolean): Promise<DirHandle> {
   return handle;
 }
 
-async function writeText(dir: DirHandle, name: string, text: string) {
+async function writeText(dir: DirHandle, name: string, text: string | Blob) {
   const file = await dir.getFileHandle(name, { create: true });
   const writable = await file.createWritable();
   await writable.write(text);
   await writable.close();
+}
+
+/** PDF 같은 파일 한 개를 연구일지 폴더에 쓴다. */
+export async function writeLogFile(dir: FileSystemDirectoryHandle, name: string, data: Blob) {
+  await writeText(dir as DirHandle, name, data);
 }
 
 async function readText(dir: DirHandle, name: string): Promise<string | null> {
@@ -119,9 +127,11 @@ export async function saveToLogFolder(opts: {
   detailText: string;
   csvHeader: string;
   csvRow: string;
+  /** 이미 연 폴더 (없으면 여기서 연다) */
+  dir?: FileSystemDirectoryHandle;
   pick?: boolean;
 }): Promise<{ folder: string }> {
-  const dir = await getLogFolder(opts.pick ?? false);
+  const dir = (opts.dir as DirHandle | undefined) ?? (await openLogFolder(opts.pick ?? false));
   await writeText(dir, opts.detailName, opts.detailText);
   const old = await readText(dir, LOG_INDEX_FILE);
   const body = old && old.trim() ? old.replace(/^﻿/, "").replace(/\s*$/, "") : opts.csvHeader;
@@ -130,8 +140,9 @@ export async function saveToLogFolder(opts: {
 }
 
 /** 폴더 저장이 안 되는 브라우저: 상세 파일을 내려받기로 저장한다. */
-export function downloadText(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+export function downloadText(name: string, text: string | Blob) {
+  const blob = typeof text === "string" ? new Blob([text], { type: "text/markdown;charset=utf-8" }) : text;
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

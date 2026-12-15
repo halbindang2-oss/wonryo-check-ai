@@ -8,9 +8,12 @@ import {
   downloadText,
   LOG_FOLDER,
   LOG_INDEX_FILE,
+  openLogFolder,
   rememberedFolderName,
   saveToLogFolder,
+  writeLogFile,
 } from "@/lib/research-folder";
+import { buildLogPdf, loadPdfFonts } from "@/lib/research-pdf";
 import { PREDICTION_KEY, readSession, type SavedWeights, WEIGHTS_KEY } from "@/lib/session-store";
 
 type OkResponse = Extract<AnalyzeResponse, { ok: true }>;
@@ -54,23 +57,42 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
       memo,
     };
     const { day, fileTime } = stamp(now);
-    const detailName = `${day}_${fileTime}_${safeFileName(response.productName)}.md`;
+    const baseName = `${day}_${fileTime}_${safeFileName(response.productName)}`;
+    const detailName = `${baseName}.md`;
+    const pdfName = `${baseName}.pdf`;
     const detailText = buildLogMarkdown(response, extras, now);
+    // 글꼴은 미리 받기 시작한다. (폴더 고르기 창과 동시에 진행)
+    const fontsPromise = loadPdfFonts();
+    fontsPromise.catch(() => {});
+    const makePdf = async () =>
+      new Blob([(await buildLogPdf(response, extras, await fontsPromise, now)) as BlobPart], { type: "application/pdf" });
     try {
       if (!canUseFolder()) {
-        downloadText(detailName, detailText);
-        setMessage({ tone: "ok", text: `이 브라우저는 폴더에 바로 쓸 수 없어 파일(${detailName})로 내려받았어요. ${LOG_FOLDER} 폴더로 옮겨 주세요.` });
+        downloadText(pdfName, await makePdf());
+        setMessage({ tone: "ok", text: `이 브라우저는 폴더에 바로 쓸 수 없어 PDF(${pdfName})로 내려받았어요. ${LOG_FOLDER} 폴더로 옮겨 주세요.` });
         return;
+      }
+      // 폴더 고르기·권한 묻기는 버튼을 누른 직후에 해야 해서, PDF 만들기보다 먼저 연다.
+      const dir = await openLogFolder(pick);
+      let pdfError: string | null = null;
+      try {
+        await writeLogFile(dir, pdfName, await makePdf());
+      } catch (e) {
+        pdfError = e instanceof Error ? e.message : "알 수 없는 오류";
       }
       const result = await saveToLogFolder({
         detailName,
         detailText,
         csvHeader: CSV_HEADER.join(","),
-        csvRow: buildCsvRow(response, extras, detailName, now),
-        pick,
+        csvRow: buildCsvRow(response, extras, pdfError ? detailName : pdfName, now),
+        dir,
       });
       setFolder(result.folder);
-      setMessage({ tone: "ok", text: `${result.folder} 폴더에 기록했어요: ${detailName} · ${LOG_INDEX_FILE}에 한 줄 추가` });
+      setMessage(
+        pdfError
+          ? { tone: "error", text: `PDF는 만들지 못했어요 (${pdfError}). 메모 파일(${detailName})과 ${LOG_INDEX_FILE}에는 기록했어요.` }
+          : { tone: "ok", text: `${result.folder} 폴더에 기록했어요: ${pdfName} · 메모 파일 · ${LOG_INDEX_FILE}에 한 줄 추가` },
+      );
       setMemo("");
     } catch (e) {
       // 폴더 고르기 창에서 취소한 경우
@@ -93,7 +115,7 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
           <h2 className="font-semibold text-emerald-900">이 배합으로 만들기 · 연구일지 기록</h2>
           <p className="mt-1 text-sm text-emerald-800">
             &quot;배합&quot;을 누르면 배합·당류·원가·표시사항·AI 예측을{" "}
-            <strong>{folder ? `${folder} 폴더` : `${LOG_FOLDER} 폴더`}</strong>에 기록해요.
+            <strong>{folder ? `${folder} 폴더` : `${LOG_FOLDER} 폴더`}</strong>에 PDF로 기록해요. (목록 표·메모 파일도 함께)
             {!folder && folderSupported && " 처음 한 번은 연구일지 폴더를 둘 곳을 골라 주세요."}
           </p>
           <input

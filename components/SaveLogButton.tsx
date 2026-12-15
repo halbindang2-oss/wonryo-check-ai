@@ -8,6 +8,7 @@ import {
   downloadText,
   LOG_FOLDER,
   LOG_INDEX_FILE,
+  folderReadyWithoutPrompt,
   openLogFolder,
   rememberedFolderName,
   saveToLogFolder,
@@ -33,6 +34,8 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [folder, setFolder] = useState<string | null>(null);
   const [folderSupported, setFolderSupported] = useState(true);
+  // 방금 저장한 PDF (새 창으로 다시 열기용)
+  const [lastPdf, setLastPdf] = useState<{ url: string; name: string } | null>(null);
 
   useEffect(() => {
     // 화면이 뜬 뒤에 브라우저 기능과 기억해 둔 폴더를 확인한다.
@@ -41,7 +44,23 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
     rememberedFolderName().then(setFolder);
   }, []);
 
+  /** 저장한 PDF를 새 창에 연다. 웹 페이지는 보안상 내 컴퓨터 폴더(탐색기)를 열 수 없어서 PDF를 바로 보여 준다. */
+  const showPdf = (blob: Blob, name: string, win: Window | null) => {
+    if (lastPdf) URL.revokeObjectURL(lastPdf.url);
+    const url = URL.createObjectURL(blob);
+    setLastPdf({ url, name });
+    if (win && !win.closed) win.location.href = url;
+  };
+
   const save = async (pick: boolean) => {
+    // 저장한 PDF를 바로 보여 주려고, 누른 순간 빈 창을 먼저 열어 두고 PDF가 다 되면 그 창에 띄운다. (팝업 차단 피하기)
+    // 단, 폴더 고르기·권한 묻기 창이 떠야 하면 새 창이 그 창을 막을 수 있어서 열지 않고 "PDF 열기" 버튼만 보여 준다.
+    const ready = canUseFolder() && !pick && (await folderReadyWithoutPrompt());
+    const win = ready ? window.open("", "_blank") : null;
+    if (win) {
+      win.document.title = "연구일지 PDF";
+      win.document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px;color:#555">연구일지 PDF를 만들고 있어요…</p>';
+    }
     setBusy(true);
     setMessage(null);
     const now = new Date();
@@ -52,6 +71,8 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
       weights: saved?.weights,
       unitWeight: saved?.unitWeight ?? null,
       lossRate: saved?.lossRate ?? null,
+      lossSource: saved?.lossSource ?? null,
+      lossPartial: saved?.lossPartial ?? false,
       yieldWeight: saved?.yieldWeight ?? null,
       prediction,
       memo,
@@ -75,8 +96,10 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
       // 폴더 고르기·권한 묻기는 버튼을 누른 직후에 해야 해서, PDF 만들기보다 먼저 연다.
       const dir = await openLogFolder(pick);
       let pdfError: string | null = null;
+      let pdf: Blob | null = null;
       try {
-        await writeLogFile(dir, pdfName, await makePdf());
+        pdf = await makePdf();
+        await writeLogFile(dir, pdfName, pdf);
       } catch (e) {
         pdfError = e instanceof Error ? e.message : "알 수 없는 오류";
       }
@@ -88,6 +111,8 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
         dir,
       });
       setFolder(result.folder);
+      if (pdf && !pdfError) showPdf(pdf, pdfName, win);
+      else win?.close();
       setMessage(
         pdfError
           ? { tone: "error", text: `PDF는 만들지 못했어요 (${pdfError}). 메모 파일(${detailName})과 ${LOG_INDEX_FILE}에는 기록했어요.` }
@@ -95,6 +120,7 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
       );
       setMemo("");
     } catch (e) {
+      win?.close();
       // 폴더 고르기 창에서 취소한 경우
       if (e instanceof DOMException && e.name === "AbortError") {
         setMessage({ tone: "error", text: "폴더를 고르지 않아 기록하지 않았어요." });
@@ -147,6 +173,16 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
       </div>
       {message && (
         <p className={`mt-3 text-sm ${message.tone === "ok" ? "text-emerald-800" : "text-red-700"}`}>{message.text}</p>
+      )}
+      {lastPdf && (
+        <a
+          href={lastPdf.url}
+          target="_blank"
+          rel="noopener"
+          className="mt-2 inline-block rounded-lg border border-emerald-600 bg-white px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
+        >
+          방금 저장한 PDF 열기 ({lastPdf.name})
+        </a>
       )}
       {!folderSupported && (
         <p className="mt-2 text-xs text-zinc-500">

@@ -13,6 +13,10 @@ export type LogExtras = {
   unitWeight?: number | null;
   /** 로스율(%) */
   lossRate?: number | null;
+  /** 로스율 출처: 완성량(실측) / 직접 입력 / 예상(원료 규칙표) */
+  lossSource?: "완성량" | "직접 입력" | "예상" | null;
+  /** 예상값인데 분류 못 한 원료가 있어 실제보다 작을 수 있음 */
+  lossPartial?: boolean;
   /** 완성량(g) */
   yieldWeight?: number | null;
   /** AI 제형·맛 예측 (아직 안 나왔으면 없음) */
@@ -45,7 +49,9 @@ export function stamp(date: Date) {
 export function costText(response: OkResponse, extras: LogExtras) {
   const { cost, rows } = response.result;
   const loss = extras.lossRate && extras.lossRate > 0 && extras.lossRate < 100 ? extras.lossRate : null;
-  const lossText = loss === null ? "미입력" : `${r(loss, 1)}%`;
+  const source =
+    extras.lossSource === "예상" ? " (예상, 원료 규칙표)" : extras.lossSource === "완성량" ? " (실측)" : extras.lossSource === "직접 입력" ? " (직접 입력)" : "";
+  const lossText = loss === null ? "미입력" : `${extras.lossSource === "예상" && extras.lossPartial ? "최소 " : ""}${r(loss, 1)}%${source}`;
   if (cost.missingPrice.length === rows.length) return { perKg: "계산 보류 (단가 없음)", perUnit: "계산 보류", loss: lossText };
   const prefix = cost.missingPrice.length > 0 ? "최소 " : "";
   // 완성품 원가 = 투입 원가 ÷ (1 − 로스율)

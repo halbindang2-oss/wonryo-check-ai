@@ -57,6 +57,15 @@ describe("연구일지", () => {
     expect(text).toContain("1개당 최소 15원 (1개 250g)");
   });
 
+  it("로스율이 규칙표 예상값이면 '예상'이라고 적는다", () => {
+    const text = buildLogMarkdown(
+      makeResponse(),
+      { weights: { 정제수: 977, 잔탄검: 3, 사과농축액: 20 }, lossRate: 12.5, lossSource: "예상", lossPartial: true },
+      new Date(2026, 11, 15),
+    );
+    expect(text).toContain("로스율: 최소 12.5% (예상, 원료 규칙표)");
+  });
+
   it("파일 이름에 쓸 수 없는 글자를 바꾼다", () => {
     expect(safeFileName('a/b:c*?"d')).toBe("a_b_c_d");
     expect(safeFileName("   ")).toBe("이름없음");

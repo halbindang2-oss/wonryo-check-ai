@@ -138,9 +138,13 @@ export function ResultView() {
   const unitLabel = result.productType === "beverage" ? "100ml" : "100g";
   // 입력 화면에서 점검할 때 남겨 둔 로스율 (없으면 null)
   let lossRate: number | null = null;
+  let lossLabel = "";
   try {
     const saved = JSON.parse(readSession(WEIGHTS_KEY) ?? "null") as SavedWeights | null;
     lossRate = saved?.lossRate && saved.lossRate > 0 && saved.lossRate < 100 ? saved.lossRate : null;
+    // 로스율 출처: 실측 완성량 / 직접 입력 / 규칙표 예상 ("최소"면 분류 못 한 원료가 있음)
+    lossLabel =
+      saved?.lossSource === "예상" ? (saved.lossPartial ? "최소, 예상" : "예상") : saved?.lossSource === "완성량" ? "실측" : "";
   } catch {
     lossRate = null;
   }
@@ -174,7 +178,7 @@ export function ResultView() {
           )}
         </div>
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-sm text-zinc-500">원가 (제품 1kg당{lossRate ? `, 로스율 ${formatNumber(lossRate, 1)}% 반영` : ""})</p>
+          <p className="text-sm text-zinc-500">원가 (제품 1kg당{lossRate ? `, 로스율 ${formatNumber(lossRate, 1)}%${lossLabel ? `(${lossLabel})` : ""} 반영` : ""})</p>
           {cost.missingPrice.length === result.rows.length ? (
             <p className="mt-2 text-lg text-zinc-500">단가를 넣은 원료가 없어 계산하지 않았어요.</p>
           ) : (

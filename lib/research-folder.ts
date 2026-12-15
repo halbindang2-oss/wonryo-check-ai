@@ -68,6 +68,18 @@ export async function rememberedFolderName(): Promise<string | null> {
   return handle?.name ?? null;
 }
 
+/** 기억해 둔 폴더가 있고, 묻지 않고 바로 쓸 수 있는지 (폴더 고르기·권한 묻기 창이 안 뜨는지) */
+export async function folderReadyWithoutPrompt(): Promise<boolean> {
+  const handle = await loadHandle();
+  if (!handle) return false;
+  if (!handle.queryPermission) return true;
+  try {
+    return (await handle.queryPermission({ mode: "readwrite" })) === "granted";
+  } catch {
+    return false;
+  }
+}
+
 export async function forgetFolder() {
   await saveHandle(null);
 }

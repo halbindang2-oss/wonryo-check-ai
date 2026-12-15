@@ -15,12 +15,23 @@ import {
 } from "@/lib/ingredients";
 import {
   DRAFT_KEY,
+  type LossSource,
   readSession,
   RESULT_KEY,
   type SavedWeights,
   WEIGHTS_KEY,
   writeSession,
 } from "@/lib/session-store";
+import {
+  defaultProcess,
+  estimateLoss,
+  HANDLING_LOSS,
+  HANDLING_NOTE,
+  HEAT_LABELS,
+  HEAT_NOTE,
+  HEAT_PROCESSES,
+  type HeatProcess,
+} from "@/lib/loss-estimate";
 // 공식 원물 전체 목록의 이름만 (영양값은 서버에서 계산)
 import OFFICIAL_NAMES from "@/data/nutrition-names.json";
 
@@ -65,8 +76,12 @@ type Draft = {
   unitWeight?: string;
   /** 완성량(g): 추출·농축·여과 뒤 실제로 남는 양. 넣으면 로스율을 자동 계산한다. */
   yieldWeight?: string;
-  /** 로스율(%) 직접 입력. 완성량을 넣으면 완성량으로 계산한 값을 쓴다. */
+  /** 로스율(%) 직접 입력. 완성량을 넣으면 완성량으로 계산한 값을 쓴다. 둘 다 없으면 규칙표 예상값을 쓴다. */
   lossRate?: string;
+  /** 예상 로스율 계산용 공정 (없으면 식품유형·제품으로 기본값) */
+  heatProcess?: HeatProcess;
+  /** 건더기를 제품에 남기는지 (없으면 기본값: 청은 남김, 나머지는 거름) */
+  keepSolids?: boolean;
   rows: RowDraft[];
 };
 
@@ -136,6 +151,9 @@ function FoodTypePicker({
       foodProduct: "",
       productType: liquid ? "beverage" : draft.productType,
       lossRate: lossFor(name, ""),
+      // 유형·제품이 바뀌면 공정도 그 기본값으로 되돌린다.
+      heatProcess: undefined,
+      keepSolids: undefined,
     });
   };
   const chooseProduct = (product: string) => {
@@ -143,6 +161,8 @@ function FoodTypePicker({
     update({
       ...draft,
       foodProduct: next,
+      heatProcess: undefined,
+      keepSolids: undefined,
       // 제품 이름이 비어 있으면 고른 제품 이름으로 채운다.
       productName: draft.productName.trim() ? draft.productName : next,
       lossRate: lossFor(category, next),
@@ -377,15 +397,27 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
   const batchCost = pricedCost;
   const costPerKg = totalWeight > 0 ? (batchCost / totalWeight) * 1000 : 0;
 
-  // 로스율: 완성량을 넣으면 (투입 중량 − 완성량) ÷ 투입 중량, 아니면 직접 넣은 로스율
+  // 로스율 우선순위: ① 완성량(실측) ② 직접 넣은 로스율 ③ 원료 규칙표로 계산한 예상 로스율
+  const process = defaultProcess(draft.foodCategory ?? "", draft.foodProduct ?? "");
+  const heat = draft.heatProcess ?? process.heat;
+  const keepSolids = draft.keepSolids ?? process.keepSolids;
+  const estimate = estimateLoss(
+    costRows.map((r) => ({ name: r.name, weight: toNumber(r.weight) ?? 0 })),
+    { heat, keepSolids },
+  );
   const yieldWeight = toNumber(draft.yieldWeight ?? "");
   const yieldOk = yieldWeight !== null && yieldWeight > 0 && totalWeight > 0 && yieldWeight <= totalWeight;
   const typedLoss = toNumber(draft.lossRate ?? "");
-  const lossPct: number | null = yieldOk
-    ? ((totalWeight - (yieldWeight ?? 0)) / totalWeight) * 100
-    : typedLoss !== null && typedLoss >= 0 && typedLoss < 100
-      ? typedLoss
-      : null;
+  const typedOk = typedLoss !== null && typedLoss >= 0 && typedLoss < 100;
+  const lossSource: LossSource | null = yieldOk ? "완성량" : typedOk ? "직접 입력" : estimate ? "예상" : null;
+  const lossPct: number | null =
+    lossSource === "완성량"
+      ? ((totalWeight - (yieldWeight ?? 0)) / totalWeight) * 100
+      : lossSource === "직접 입력"
+        ? typedLoss
+        : lossSource === "예상"
+          ? estimate!.rate
+          : null;
   const keep = 1 - (lossPct ?? 0) / 100;
   // 완성품 기준 원가: 투입한 원가가 줄어든 완성량에 나뉜다.
   const finishedPerKg = keep > 0 ? costPerKg / keep : costPerKg;
@@ -447,6 +479,8 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
         ),
         unitWeight: toNumber(draft.unitWeight ?? ""),
         lossRate: lossPct,
+        lossSource,
+        lossPartial: lossSource === "예상" ? estimate?.partial ?? false : false,
         yieldWeight: yieldOk ? yieldWeight : null,
       };
       writeSession(WEIGHTS_KEY, weights);
@@ -654,106 +688,206 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
           + 원료 줄 추가
         </button>
 
-        {/* 원료 밑: 내 배합의 원가 (단가를 넣은 만큼 자동 계산) */}
+        {/* 원료 밑: 내 배합의 원가와 로스율 (단가를 넣은 만큼 자동 계산, 로스율은 단가 없이도 나온다) */}
         {costRows.length > 0 && (
           <div className="mt-5 rounded-xl bg-zinc-50 p-4">
-            <h3 className="text-sm font-semibold text-zinc-800">내 배합 원가</h3>
-            {!anyPrice ? (
-              <p className="mt-2 text-sm text-amber-700">
-                계산 보류: 1kg당 단가를 넣은 원료가 없어요. 단가를 넣으면 바로 계산돼요.
-              </p>
-            ) : (
-              <div className="mt-2 grid gap-3 text-sm sm:grid-cols-4">
-                <div>
-                  <p className="text-xs text-zinc-500">배합 전체 (투입 {fmt(totalWeight)} g)</p>
-                  <p className="text-lg font-semibold text-zinc-900">{costPrefix}{won(batchCost)}</p>
+            <h3 className="text-sm font-semibold text-zinc-800">내 배합 원가 · 로스율</h3>
+            <div className="mt-2 grid gap-3 text-sm sm:grid-cols-4">
+              <div>
+                <p className="text-xs text-zinc-500">배합 전체 (투입 {fmt(totalWeight)} g)</p>
+                <p className="text-lg font-semibold text-zinc-900">
+                  {anyPrice ? `${costPrefix}${won(batchCost)}` : <span className="text-sm font-normal text-amber-700">계산 보류 (단가 없음)</span>}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-zinc-500">완성품 1kg당{lossPct ? " (로스 반영)" : ""}</p>
+                <p className="text-lg font-semibold text-zinc-900">
+                  {anyPrice ? `${costPrefix}${won(finishedPerKg)}` : <span className="text-sm font-normal text-amber-700">계산 보류</span>}
+                </p>
+                {anyPrice && lossPct ? <p className="text-xs text-zinc-400">투입 1kg당 {won(costPerKg)}</p> : null}
+              </div>
+              {/* 로스율: 제품 1개 원가 왼쪽. 완성량(실측) > 직접 입력 > 규칙표 예상 */}
+              <div>
+                <div className="flex flex-wrap items-center gap-1 text-xs text-zinc-500">
+                  로스율
+                  <label className="flex items-center gap-1">
+                    · 완성량
+                    <input
+                      aria-label="완성량"
+                      inputMode="decimal"
+                      value={draft.yieldWeight ?? ""}
+                      onChange={(e) => {
+                        // 완성량으로 계산한 로스율도 이 제품의 값으로 기억해 다음 배합에 미리 채운다.
+                        const y = toNumber(e.target.value);
+                        const computed =
+                          y !== null && y > 0 && totalWeight > 0 && y <= totalWeight
+                            ? String(fmt(((totalWeight - y) / totalWeight) * 100, 1))
+                            : draft.lossRate ?? "";
+                        if (computed !== (draft.lossRate ?? "")) writeSavedLoss(draft.foodCategory ?? "", computed, draft.foodProduct ?? "");
+                        update({ ...draft, yieldWeight: e.target.value, lossRate: computed });
+                      }}
+                      placeholder="g"
+                      className="w-16 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs text-zinc-900"
+                    />
+                    g
+                  </label>
                 </div>
-                <div>
-                  <p className="text-xs text-zinc-500">완성품 1kg당{lossPct ? " (로스 반영)" : ""}</p>
-                  <p className="text-lg font-semibold text-zinc-900">{costPrefix}{won(finishedPerKg)}</p>
-                  {lossPct ? <p className="text-xs text-zinc-400">투입 1kg당 {won(costPerKg)}</p> : null}
-                </div>
-                {/* 로스율: 제품 1개 원가 왼쪽 */}
-                <div>
-                  <div className="flex flex-wrap items-center gap-1 text-xs text-zinc-500">
-                    로스율
-                    <label className="flex items-center gap-1">
-                      · 완성량
-                      <input
-                        aria-label="완성량"
-                        inputMode="decimal"
-                        value={draft.yieldWeight ?? ""}
-                        onChange={(e) => {
-                          // 완성량으로 계산한 로스율도 이 식품유형의 값으로 기억해 다음 배합에 미리 채운다.
-                          const y = toNumber(e.target.value);
-                          const computed =
-                            y !== null && y > 0 && totalWeight > 0 && y <= totalWeight
-                              ? String(fmt(((totalWeight - y) / totalWeight) * 100, 1))
-                              : draft.lossRate ?? "";
-                          if (computed !== (draft.lossRate ?? "")) writeSavedLoss(draft.foodCategory ?? "", computed, draft.foodProduct ?? "");
-                          update({ ...draft, yieldWeight: e.target.value, lossRate: computed });
-                        }}
-                        placeholder="g"
-                        className="w-16 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs text-zinc-900"
-                      />
-                      g
-                    </label>
-                  </div>
-                  {yieldOk ? (
-                    <>
-                      <p className="text-lg font-semibold text-zinc-900">{fmt(lossPct ?? 0, 1)}%</p>
-                      <p className="text-xs text-zinc-400">
-                        ({fmt(totalWeight)} − {fmt(yieldWeight ?? 0)}) ÷ {fmt(totalWeight)}
+                {yieldOk ? (
+                  <>
+                    <p className="text-lg font-semibold text-zinc-900">
+                      {fmt(lossPct ?? 0, 1)}% <span className="text-xs font-normal text-emerald-700">실측</span>
+                    </p>
+                    <p className="text-xs text-zinc-400">
+                      ({fmt(totalWeight)} − {fmt(yieldWeight ?? 0)}) ÷ {fmt(totalWeight)}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    {lossSource === "예상" && estimate && (
+                      <p className="text-lg font-semibold text-zinc-900">
+                        {estimate.partial ? "최소 " : ""}
+                        {fmt(estimate.rate, 1)}% <span className="text-xs font-normal text-blue-700">예상 (규칙표)</span>
                       </p>
-                    </>
-                  ) : (
+                    )}
                     <label className="mt-1 flex items-center gap-1">
                       <input
                         aria-label="로스율"
                         inputMode="decimal"
                         value={draft.lossRate ?? ""}
                         onChange={(e) => setLossRate(e.target.value)}
-                        placeholder="직접 입력"
-                        className="w-20 rounded border border-zinc-300 bg-white px-1.5 py-1 text-sm text-zinc-900"
+                        placeholder={estimate ? "직접 입력하면 우선" : "직접 입력"}
+                        className="w-32 rounded border border-zinc-300 bg-white px-1.5 py-1 text-sm text-zinc-900"
                       />
                       <span className="text-sm text-zinc-700">%</span>
                     </label>
-                  )}
-                  {yieldWeight !== null && !yieldOk && (
-                    <p className="text-xs text-amber-700">완성량은 0보다 크고 투입 중량({fmt(totalWeight)}g) 이하로 넣어 주세요.</p>
-                  )}
-                </div>
-                <div>
-                  <label className="flex items-center gap-1 text-xs text-zinc-500">
-                    제품 1개
-                    <input
-                      aria-label="제품 1개 중량"
-                      inputMode="decimal"
-                      value={draft.unitWeight ?? ""}
-                      onChange={(e) => update({ ...draft, unitWeight: e.target.value })}
-                      placeholder="중량"
-                      className="w-16 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs text-zinc-900"
-                    />
-                    g당
-                  </label>
-                  <p className="text-lg font-semibold text-zinc-900">
-                    {unitCost === null ? (
-                      <span className="text-sm font-normal text-zinc-400">1개 중량을 넣으면 나와요</span>
-                    ) : (
-                      `${costPrefix}${won(unitCost)}`
+                    {lossSource === "직접 입력" && estimate && (
+                      <p className="text-xs text-zinc-400">규칙표 예상: {estimate.partial ? "최소 " : ""}{fmt(estimate.rate, 1)}%</p>
                     )}
-                  </p>
-                </div>
+                  </>
+                )}
+                {yieldWeight !== null && !yieldOk && (
+                  <p className="text-xs text-amber-700">완성량은 0보다 크고 투입 중량({fmt(totalWeight)}g) 이하로 넣어 주세요.</p>
+                )}
               </div>
+              <div>
+                <label className="flex items-center gap-1 text-xs text-zinc-500">
+                  제품 1개
+                  <input
+                    aria-label="제품 1개 중량"
+                    inputMode="decimal"
+                    value={draft.unitWeight ?? ""}
+                    onChange={(e) => update({ ...draft, unitWeight: e.target.value })}
+                    placeholder="중량"
+                    className="w-16 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs text-zinc-900"
+                  />
+                  g당
+                </label>
+                <p className="text-lg font-semibold text-zinc-900">
+                  {!anyPrice ? (
+                    <span className="text-sm font-normal text-amber-700">계산 보류</span>
+                  ) : unitCost === null ? (
+                    <span className="text-sm font-normal text-zinc-400">1개 중량을 넣으면 나와요</span>
+                  ) : (
+                    `${costPrefix}${won(unitCost)}`
+                  )}
+                </p>
+              </div>
+            </div>
+            {!anyPrice && (
+              <p className="mt-2 text-xs text-amber-700">1kg당 단가를 넣은 원료가 없어 원가는 계산 보류예요. 단가를 넣으면 바로 계산돼요.</p>
             )}
             {anyPrice && missingPriceRows.length > 0 && (
               <p className="mt-2 text-xs text-amber-700">
                 단가를 넣지 않은 원료({missingPriceRows.map((r) => r.name.trim()).join(", ")})는 빠져 있어서 실제 원가는 더 높아요.
               </p>
             )}
-            <p className="mt-1 text-xs text-zinc-400">
+
+            {/* 예상 로스율 근거: 공정 고르기 + 원료별 손실 */}
+            {estimate && (
+              <details className="mt-3 rounded-lg border border-blue-100 bg-white p-3" open={!yieldOk && !typedOk}>
+                <summary className="cursor-pointer text-xs font-medium text-blue-800">
+                  예상 로스율 근거 보기 · 공정 바꾸기 ({estimate.partial ? "최소 " : ""}
+                  {fmt(estimate.rate, 1)}%)
+                </summary>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-700">
+                  <span className="text-zinc-500">가열</span>
+                  {HEAT_PROCESSES.map((h) => (
+                    <button
+                      key={h}
+                      type="button"
+                      aria-pressed={heat === h}
+                      onClick={() => update({ ...draft, heatProcess: h })}
+                      className={`rounded-full border px-2.5 py-0.5 ${heat === h ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-300 bg-white"}`}
+                    >
+                      {HEAT_LABELS[h]}
+                    </button>
+                  ))}
+                  <span className="ml-2 text-zinc-500">건더기</span>
+                  {[false, true].map((k) => (
+                    <button
+                      key={String(k)}
+                      type="button"
+                      aria-pressed={keepSolids === k}
+                      onClick={() => update({ ...draft, keepSolids: k })}
+                      className={`rounded-full border px-2.5 py-0.5 ${keepSolids === k ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-300 bg-white"}`}
+                    >
+                      {k ? "제품에 남김" : "걸러 냄"}
+                    </button>
+                  ))}
+                </div>
+                <table className="mt-2 w-full text-xs">
+                  <thead className="text-zinc-500">
+                    <tr>
+                      <th className="py-1 text-left font-normal">원료</th>
+                      <th className="py-1 text-right font-normal">중량</th>
+                      <th className="py-1 pl-2 text-left font-normal">특성</th>
+                      <th className="whitespace-nowrap py-1 text-right font-normal">빠지는 양</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {estimate.rows.map((row, i) => (
+                      <tr key={`${row.name}-${i}`} className="border-t border-zinc-100 align-top">
+                        <td className="whitespace-nowrap py-1 pr-2 text-zinc-800">{row.name}</td>
+                        <td className="whitespace-nowrap py-1 text-right text-zinc-600">{fmt(row.weight)} g</td>
+                        <td className="py-1 pl-2 text-zinc-500">
+                          {row.group ? (
+                            <>
+                              <span className="font-medium text-zinc-700">{row.group.label}</span> · {row.group.note}
+                            </>
+                          ) : (
+                            <span className="text-blue-700">분류 못 함: 계산에서 뺐어요. 이름을 &quot;말린 ○○&quot;처럼 바꾸거나 로스율을 직접 넣어 주세요.</span>
+                          )}
+                        </td>
+                        <td className="py-1 text-right text-zinc-800">
+                          {row.lossWeight === null ? <span className="text-blue-700">데이터 없음</span> : `${fmt(row.lossWeight, 1)} g`}
+                        </td>
+                      </tr>
+                    ))}
+                    <tr className="border-t border-zinc-100">
+                      <td className="py-1 text-zinc-800" colSpan={3}>
+                        솥·용기 잔량 <span className="text-zinc-500">· {HANDLING_NOTE} (전체의 {HANDLING_LOSS}%)</span>
+                      </td>
+                      <td className="py-1 text-right text-zinc-800">{fmt(estimate.handling, 1)} g</td>
+                    </tr>
+                    <tr className="border-t border-zinc-200 font-medium">
+                      <td className="py-1 text-zinc-900" colSpan={3}>
+                        합계 → 예상 완성량 {fmt(Math.max(0, estimate.totalWeight * (1 - estimate.rate / 100)), 0)} g
+                      </td>
+                      <td className="py-1 text-right text-zinc-900">
+                        {estimate.partial ? "최소 " : ""}
+                        {fmt(estimate.rate, 1)}%
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {HEAT_NOTE} 규칙표 값은 일반적인 추정치예요. 시제품에서 잰 완성량을 넣으면 그 값이 우선해요.
+                </p>
+              </details>
+            )}
+            <p className="mt-2 text-xs text-zinc-400">
               원료 원가 = 중량(g) × 1kg당 단가 ÷ 1000. 로스율 = (투입 중량 − 완성량) ÷ 투입 중량. 완성품 원가 = 투입
-              원가 ÷ (1 − 로스율). 직접 넣은 로스율은 식품유형별로 기억해요. 포장·가공비는 들어 있지 않아요.
+              원가 ÷ (1 − 로스율). 로스율은 완성량(실측) → 직접 입력 → 규칙표 예상 순서로 써요. 포장·가공비는 들어 있지 않아요.
             </p>
           </div>
         )}

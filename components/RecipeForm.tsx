@@ -105,6 +105,28 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
     Math.round(filledRows.reduce((acc, r) => acc + (toNumber(r.ratio) ?? 0), 0) * 100) / 100;
   const sumOk = Math.abs(ratioSum - 100) <= 0.5;
 
+  // 예상 당: 원료 100g당 당류 × 비율(%) ÷ 100 = 이 원료가 제품 100g(음료는 100ml)에 보태는 당류(g)
+  // 값이 없는 원료는 0으로 치지 않고 "데이터 없음"으로 남긴다.
+  const sugarOf = (row: RowDraft): number | null => {
+    const name = row.name.trim();
+    if (!name) return null;
+    const found = findIngredient(name);
+    if (found) return found.per100g.sugars;
+    const official = OFFICIAL_SUGAR.get(squash(name));
+    if (official !== undefined) return official;
+    return toNumber(row.manual.sugars ?? "");
+  };
+  const sugarRows = filledRows
+    .filter((r) => r.name.trim() && toNumber(r.ratio) !== null)
+    .map((r) => {
+      const sugar = sugarOf(r);
+      return { id: r.id, contribution: sugar === null ? null : (sugar * (toNumber(r.ratio) ?? 0)) / 100 };
+    });
+  const sugarById = new Map(sugarRows.map((s) => [s.id, s.contribution]));
+  const sugarTotal = Math.round(sugarRows.reduce((a, s) => a + (s.contribution ?? 0), 0) * 100) / 100;
+  const sugarMissing = sugarRows.some((s) => s.contribution === null);
+  const sugarUnit = draft.productType === "beverage" ? "100ml" : "100g";
+
   // 합계가 100%가 아닐 때, 모자라거나 넘치는 만큼을 한 원료에 더하거나 빼서 맞춘다.
   // 맞출 원료: 정제수·물이 있으면 그것, 없으면 가장 많이 넣은 원료 (보통 맛에 영향이 가장 적다)
   const balanceRow = (() => {
@@ -226,10 +248,11 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
 
       {/* 가운데: 원료 표 */}
       <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-        <div className="mb-3 grid grid-cols-[1fr_7rem_9rem_2.5rem] gap-2 text-xs font-medium text-zinc-500">
+        <div className="mb-3 grid grid-cols-[1fr_6rem_8rem_7rem_2.5rem] gap-2 text-xs font-medium text-zinc-500">
           <span>원료 이름</span>
           <span>비율 (%)</span>
           <span>1kg당 단가 (원)</span>
+          <span className="text-right">예상 당 (제품 {sugarUnit}당)</span>
           <span />
         </div>
         <datalist id="ingredient-names">
@@ -249,7 +272,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
             const suggestions = needsManual ? suggestOfficial(row.name) : [];
             return (
               <div key={row.id} className="flex flex-col gap-2">
-                <div className="grid grid-cols-[1fr_7rem_9rem_2.5rem] items-center gap-2">
+                <div className="grid grid-cols-[1fr_6rem_8rem_7rem_2.5rem] items-center gap-2">
                   <input
                     aria-label="원료 이름"
                     list="ingredient-names"
@@ -274,6 +297,17 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                     placeholder="모르면 비움"
                     className={inputClass}
                   />
+                  <span aria-label="예상 당" className="text-right text-sm">
+                    {!sugarById.has(row.id) ? (
+                      <span className="text-zinc-300">-</span>
+                    ) : sugarById.get(row.id) === null ? (
+                      <span className="text-xs text-amber-700">데이터 없음</span>
+                    ) : (
+                      <span className="font-medium text-zinc-800">
+                        {Math.round((sugarById.get(row.id) ?? 0) * 100) / 100} g
+                      </span>
+                    )}
+                  </span>
                   <button
                     type="button"
                     onClick={() => removeRow(row.id)}
@@ -355,6 +389,12 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
             비율 합계: <strong className="text-lg">{ratioSum}%</strong>{" "}
             {sumOk ? "· 100%예요" : "· 100%(±0.5%)가 되어야 점검할 수 있어요"}
           </p>
+          {sugarRows.length > 0 && (
+            <p className="text-sm text-zinc-700">
+              예상 당류: <strong className="text-lg">{sugarMissing ? "최소 " : ""}{sugarTotal} g</strong> / 제품 {sugarUnit}
+              {sugarMissing && <span className="text-xs text-amber-700"> · 당류 데이터 없는 원료가 있어 실제는 더 많을 수 있어요</span>}
+            </p>
+          )}
           {canBalance && balanceRow && (
             <button
               type="button"

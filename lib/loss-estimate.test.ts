@@ -82,5 +82,20 @@ describe("예상 로스율", () => {
     expect(defaultProcess("액상차", "유자청")).toEqual({ heat: "none", keepSolids: true });
     expect(defaultProcess("식육추출가공품", "사골곰탕")).toEqual({ heat: "open", keepSolids: false });
     expect(defaultProcess("액상차", "도라지차")).toEqual({ heat: "closed", keepSolids: false });
+    // 제품 버튼을 안 골라도 제품 이름이 "○○청"이면 청
+    expect(defaultProcess("액상차", "", "무당 도라지청")).toEqual({ heat: "none", keepSolids: true });
+    expect(defaultProcess("액상차", "", "청량 도라지차")).toEqual({ heat: "closed", keepSolids: false });
+  });
+
+  it("도라지청(건더기째)은 도라지가 많아도 찌꺼기 손실이 없다", () => {
+    const e = estimateLoss(
+      [
+        { name: "정제수", weight: 300 },
+        { name: "도라지", weight: 700 },
+      ],
+      defaultProcess("액상차", "도라지청"),
+    )!;
+    expect(e.residue).toBe(0);
+    expect(e.rate).toBe(2);
   });
 });

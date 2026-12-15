@@ -59,7 +59,7 @@ export function costText(response: OkResponse, extras: LogExtras) {
   const units =
     count === null
       ? "1개 중량 미입력"
-      : `약 ${count.toLocaleString("ko-KR")}개 (완성량 ${Math.round(finished)}g ÷ 1개 ${extras.unitWeight}g${loss === null ? ", 로스율 없이 투입 기준" : ""})`;
+      : `${count === 0 ? "1개도 안 나옴" : `약 ${count.toLocaleString("ko-KR")}개`} (완성량 ${Math.round(finished)}g ÷ 1개 ${extras.unitWeight}g${loss === null ? ", 로스율 없이 투입 기준" : ""})`;
   if (cost.missingPrice.length === rows.length) return { perKg: "계산 보류 (단가 없음)", perUnit: "계산 보류", loss: lossText, units };
   const prefix = cost.missingPrice.length > 0 ? "최소 " : "";
   // 완성품 원가 = 투입 원가 ÷ (1 − 로스율)

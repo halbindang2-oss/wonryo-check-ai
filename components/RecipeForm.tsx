@@ -398,7 +398,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
   const costPerKg = totalWeight > 0 ? (batchCost / totalWeight) * 1000 : 0;
 
   // 로스율 우선순위: ① 완성량(실측) ② 직접 넣은 로스율 ③ 원료 규칙표로 계산한 예상 로스율
-  const process = defaultProcess(draft.foodCategory ?? "", draft.foodProduct ?? "");
+  const process = defaultProcess(draft.foodCategory ?? "", draft.foodProduct ?? "", draft.productName);
   const heat = draft.heatProcess ?? process.heat;
   const keepSolids = draft.keepSolids ?? process.keepSolids;
   const estimate = estimateLoss(
@@ -801,7 +801,9 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                 {/* 로스율로 줄어든 완성량 기준으로 몇 개가 만들어지는지 */}
                 {unitCount !== null && (
                   <div className="mt-1 rounded-md bg-white px-2 py-1">
-                    <p className="text-sm font-semibold text-emerald-800">약 {unitCount.toLocaleString("ko-KR")}개 생산</p>
+                    <p className={`text-sm font-semibold ${unitCount === 0 ? "text-amber-700" : "text-emerald-800"}`}>
+                      {unitCount === 0 ? "1개도 안 나와요" : `약 ${unitCount.toLocaleString("ko-KR")}개 생산`}
+                    </p>
                     <p className="text-xs text-zinc-500">
                       완성량 {estimatePartialPrefix}
                       {fmt(finishedWeight, 0)}g ÷ {fmt(unitWeight ?? 0)}g
@@ -870,7 +872,10 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                         <td className="py-1 pl-2 text-zinc-500">
                           {row.group ? (
                             <>
-                              <span className="font-medium text-zinc-700">{row.group.label}</span> · {row.group.note}
+                              <span className="font-medium text-zinc-700">{row.group.label}</span> ·{" "}
+                              {keepSolids && row.lossWeight === 0 && ["dried", "fresh", "meat"].includes(row.group.id)
+                                ? "건더기째 제품에 들어가서 빠지는 양이 없어요."
+                                : row.group.note}
                             </>
                           ) : (
                             <span className="text-blue-700">분류 못 함: 계산에서 뺐어요. 이름을 &quot;말린 ○○&quot;처럼 바꾸거나 로스율을 직접 넣어 주세요.</span>

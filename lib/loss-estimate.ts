@@ -111,9 +111,13 @@ export function estimateLoss(
 }
 
 /** 식품유형·제품으로 기본 공정을 정한다. 사용자가 고르면 그 값을 쓴다. */
-export function defaultProcess(foodCategory: string, foodProduct: string): { heat: HeatProcess; keepSolids: boolean } {
-  // 청은 당에 절여 건더기째 담는 경우가 많다.
-  const isCheong = foodProduct.endsWith("청");
+export function defaultProcess(
+  foodCategory: string,
+  foodProduct: string,
+  productName = "",
+): { heat: HeatProcess; keepSolids: boolean } {
+  // 청은 건더기째 담는다. 제품 버튼을 안 골라도 제품 이름이 "○○청"이면 청으로 본다. (예: 무당 도라지청)
+  const isCheong = foodProduct.trim().endsWith("청") || (!foodProduct.trim() && /청(\s|$)/.test(productName.trim()));
   if (isCheong) return { heat: "none", keepSolids: true };
   if (foodCategory === "식육추출가공품") return { heat: "open", keepSolids: false };
   if (foodCategory === "액상차") return { heat: "closed", keepSolids: false };

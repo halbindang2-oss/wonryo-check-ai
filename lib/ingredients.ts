@@ -25,16 +25,34 @@ export const NUTRIENT_LABELS: Record<NutrientKey, { label: string; unit: string 
   sodium: { label: "나트륨", unit: "mg" },
 };
 
+/** 영양값을 어디서 가져왔는지. 공식: 정부 자료, 참고값: 공식 자료에 없어 대표값 유지, 기본값: 물처럼 자명한 값 */
+export type IngredientSource = {
+  type: "공식" | "참고값" | "기본값";
+  name: string;
+  /** 공식 자료의 식품명·식품코드·기준일 (공식일 때만) */
+  foodName?: string;
+  foodCode?: string;
+  dataDate?: string;
+};
+
 export type Ingredient = {
   id: string;
   name: string;
   aliases: string[];
   isSweetener: boolean;
   note?: string;
-  per100g: Nutrients;
+  /** 100g당 영양값. 공식 자료에 값이 없으면 null(데이터 없음) */
+  per100g: Record<NutrientKey, number | null>;
+  source: IngredientSource;
 };
 
-export const INGREDIENTS: Ingredient[] = data.items;
+export const INGREDIENTS = data.items as Ingredient[];
+
+/** 결과 화면 "영양값 출처" 칸에 쓸 짧은 설명 */
+export function describeSource(item: Ingredient): string {
+  if (item.source.type === "공식") return `공식: ${item.source.name.split(" ")[0]} (${item.source.foodName})`;
+  return item.source.type;
+}
 
 export const INGREDIENT_SOURCE = {
   description: data._출처,

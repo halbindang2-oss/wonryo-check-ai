@@ -230,7 +230,7 @@ export function ResultView() {
                       row.source === "데이터 없음" ? "text-amber-700" : "text-zinc-500"
                     }`}
                   >
-                    {row.source}
+                    {row.sourceDetail ?? row.source}
                   </td>
                 </tr>
               ))}
@@ -259,9 +259,9 @@ export function ResultView() {
       )}
 
       <p className="text-xs text-zinc-400">
-        기준표 영양값: {INGREDIENT_SOURCE.status} ({INGREDIENT_SOURCE.checkedAt}). 실제 제품 판정 전에
-        식약처 식품영양성분 DB나 원료 규격서 값으로 확인하세요. AI가 아닌 프로그램 계산 결과이며, 최종
-        판단은 사람이 합니다.
+        기준표 영양값: {INGREDIENT_SOURCE.status} ({INGREDIENT_SOURCE.checkedAt}). 원물은 공공데이터포털
+        통합식품영양성분정보(농촌진흥청·식약처) 값이고, 감미료·가공 원료는 참고값이라 원료 규격서로 확인하세요.
+        같은 원물도 품종·산지에 따라 값이 달라요. AI가 아닌 프로그램 계산 결과이며, 최종 판단은 사람이 합니다.
       </p>
 
       <Link

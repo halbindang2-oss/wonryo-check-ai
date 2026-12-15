@@ -2,6 +2,7 @@
 // 숫자는 AI가 아니라 이 프로그램이 정해진 공식으로 계산한다. (PLAN 작업 5, PRD must 2)
 import rules from "@/data/rules.json";
 import {
+  describeSource,
   findIngredient,
   NUTRIENT_KEYS,
   type NutrientKey,
@@ -28,7 +29,14 @@ export type SugarLabel = "무당" | "저당" | "기준 미충족" | "판정 보�
 export type AnalysisResult = {
   productType: ProductType;
   ratioSum: number;
-  rows: { name: string; ratio: number; source: RowSource; isSweetener: boolean }[];
+  rows: {
+    name: string;
+    ratio: number;
+    source: RowSource;
+    isSweetener: boolean;
+    /** 기준표 원료일 때 값의 출처 (예: "공식: 농촌진흥청 (도라지_뿌리_생것)") */
+    sourceDetail?: string;
+  }[];
   /** 제품 100g(음료는 100ml)당 영양성분 */
   nutrition: Nutrients;
   /** 영양성분별로 값이 없는 원료 이름 목록 */
@@ -120,6 +128,7 @@ export function analyze(rows: RowInput[], productType: ProductType): AnalysisRes
       ratio: row.ratio,
       source,
       isSweetener: found?.isSweetener ?? false,
+      sourceDetail: found ? describeSource(found) : undefined,
     });
   }
 

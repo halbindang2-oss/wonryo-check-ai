@@ -101,4 +101,23 @@ describe("배합 계산", () => {
     expect(result.rows[0].name).toBe("전란");
     expect(result.rows[0].source).toBe("기준표");
   });
+
+  it("원물은 공식 값을 쓰고 출처를 알려 준다", () => {
+    const result = analyze([{ name: "도라지", ratio: 100, pricePerKg: null }], "food");
+    expect(result.rows[0].source).toBe("기준표");
+    expect(result.rows[0].sourceDetail).toContain("공식");
+    expect(result.nutrition.sugars).toBe(1.15); // 농촌진흥청 도라지_뿌리_생것
+  });
+
+  it("공식 자료에 빈 값이 있으면 지어내지 않고 데이터 없음으로 남긴다", () => {
+    const result = analyze(
+      [
+        { name: "정제수", ratio: 99, pricePerKg: 0 },
+        { name: "녹차분말", ratio: 1, pricePerKg: null },
+      ],
+      "beverage",
+    );
+    expect(result.missing.sugars).toEqual(["녹차분말"]);
+    expect(result.sugar.label).toBe("판정 보류");
+  });
 });

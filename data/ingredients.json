@@ -1,117 +1,1524 @@
 {
   "_설명": "자주 쓰는 원료의 100g당 영양 정보. kcal=열량, carbs=탄수화물(g), sugars=당류(g), sugarAlcohol=당알코올(g), protein=단백질(g), fat=지방(g), sodium=나트륨(mg).",
-  "_출처": "일반적으로 알려진 참고값(미국 농무부 영양 DB 수준의 대표값). 식약처 식품영양성분 데이터베이스 값으로 아직 대조하지 않았으므로, 실제 제품 판정 전에 공식 값이나 원료 규격서 값으로 확인·교체해야 한다.",
+  "_출처": "원물(농·축산물) 값은 공공데이터포털 '전국통합식품영양성분정보(원재료성식품) 표준데이터'(농촌진흥청 국가표준식품성분표·식품의약품안전처)에서 가져왔다. 원료마다 source에 공식 식품명과 식품코드를 적었다. 감미료·가공 원료는 이 자료에 없어 참고값을 유지한다.",
   "_확인일": "2026-12-15",
-  "_검증상태": "미검증 참고값",
+  "_검증상태": "원물은 공식 값, 감미료·가공 원료는 참고값",
   "items": [
-    {
-      "id": "sugar",
-      "name": "설탕",
-      "aliases": ["백설탕", "정백당", "자당"],
-      "isSweetener": false,
-      "per100g": { "kcal": 387, "carbs": 100, "sugars": 99.8, "sugarAlcohol": 0, "protein": 0, "fat": 0, "sodium": 1 }
-    },
     {
       "id": "allulose",
       "name": "알룰로스",
-      "aliases": ["알룰로오스", "allulose"],
+      "aliases": [
+        "알룰로오스",
+        "allulose"
+      ],
       "isSweetener": true,
       "note": "해외(미국 FDA)에서는 당류에서 제외하고 1g당 0.4kcal로 본다. 국내 표시 기준은 확인 필요.",
-      "per100g": { "kcal": 40, "carbs": 100, "sugars": 0, "sugarAlcohol": 0, "protein": 0, "fat": 0, "sodium": 0 }
+      "per100g": {
+        "kcal": 40,
+        "carbs": 100,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 0,
+        "sodium": 0
+      },
+      "source": {
+        "type": "참고값",
+        "name": "식품첨가물이라 공식 원재료 자료에 없음. 원료 규격서로 확인 필요."
+      }
     },
     {
       "id": "erythritol",
       "name": "에리스리톨",
-      "aliases": ["erythritol"],
+      "aliases": [
+        "erythritol"
+      ],
       "isSweetener": true,
       "note": "당알코올. 국내 표시에서 열량 0kcal/g로 보는 것으로 알려져 있으나 확인 필요.",
-      "per100g": { "kcal": 0, "carbs": 100, "sugars": 0, "sugarAlcohol": 100, "protein": 0, "fat": 0, "sodium": 0 }
+      "per100g": {
+        "kcal": 0,
+        "carbs": 100,
+        "sugars": 0,
+        "sugarAlcohol": 100,
+        "protein": 0,
+        "fat": 0,
+        "sodium": 0
+      },
+      "source": {
+        "type": "참고값",
+        "name": "식품첨가물이라 공식 원재료 자료에 없음. 원료 규격서로 확인 필요."
+      }
     },
     {
       "id": "stevia",
       "name": "스테비올배당체",
-      "aliases": ["스테비아", "stevia"],
+      "aliases": [
+        "스테비아",
+        "stevia"
+      ],
       "isSweetener": true,
       "note": "고감미 감미료. 사용량이 매우 적어 영양 기여는 0으로 본다.",
-      "per100g": { "kcal": 0, "carbs": 0, "sugars": 0, "sugarAlcohol": 0, "protein": 0, "fat": 0, "sodium": 0 }
+      "per100g": {
+        "kcal": 0,
+        "carbs": 0,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 0,
+        "sodium": 0
+      },
+      "source": {
+        "type": "참고값",
+        "name": "식품첨가물이라 공식 원재료 자료에 없음. 원료 규격서로 확인 필요."
+      }
     },
     {
       "id": "sucralose",
       "name": "수크랄로스",
-      "aliases": ["sucralose"],
+      "aliases": [
+        "sucralose"
+      ],
       "isSweetener": true,
       "note": "고감미 감미료. 사용량이 매우 적어 영양 기여는 0으로 본다.",
-      "per100g": { "kcal": 0, "carbs": 0, "sugars": 0, "sugarAlcohol": 0, "protein": 0, "fat": 0, "sodium": 0 }
+      "per100g": {
+        "kcal": 0,
+        "carbs": 0,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 0,
+        "sodium": 0
+      },
+      "source": {
+        "type": "참고값",
+        "name": "식품첨가물이라 공식 원재료 자료에 없음. 원료 규격서로 확인 필요."
+      }
     },
     {
       "id": "water",
       "name": "정제수",
-      "aliases": ["물"],
+      "aliases": [
+        "물"
+      ],
       "isSweetener": false,
-      "per100g": { "kcal": 0, "carbs": 0, "sugars": 0, "sugarAlcohol": 0, "protein": 0, "fat": 0, "sodium": 0 }
+      "per100g": {
+        "kcal": 0,
+        "carbs": 0,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 0,
+        "sodium": 0
+      },
+      "source": {
+        "type": "기본값",
+        "name": "물은 영양성분이 없어 0으로 둔다."
+      }
+    },
+    {
+      "id": "sugar",
+      "name": "설탕",
+      "aliases": [
+        "백설탕",
+        "정백당",
+        "자당"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 387,
+        "carbs": 99.96,
+        "sugars": 99.7,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 0.01,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "설탕_백설탕",
+        "foodCode": "R103-011020000-0000",
+        "dataDate": "2025-12-23"
+      }
     },
     {
       "id": "whole-milk",
       "name": "우유",
-      "aliases": ["원유", "전지우유"],
+      "aliases": [
+        "원유",
+        "전지우유"
+      ],
       "isSweetener": false,
-      "per100g": { "kcal": 61, "carbs": 4.8, "sugars": 5.0, "sugarAlcohol": 0, "protein": 3.2, "fat": 3.3, "sodium": 43 }
+      "per100g": {
+        "kcal": 67,
+        "carbs": 4.86,
+        "sugars": 4.81,
+        "sugarAlcohol": 0,
+        "protein": 3.09,
+        "fat": 3.85,
+        "sodium": 40
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "우유",
+        "foodCode": "R213-009000000-0000",
+        "dataDate": "2025-12-23"
+      }
     },
     {
       "id": "skim-milk-powder",
       "name": "탈지분유",
       "aliases": [],
       "isSweetener": false,
-      "per100g": { "kcal": 362, "carbs": 52, "sugars": 52, "sugarAlcohol": 0, "protein": 36, "fat": 0.8, "sodium": 535 }
-    },
-    {
-      "id": "soy-protein-isolate",
-      "name": "분리대두단백",
-      "aliases": ["대두단백", "분리대두단백분말"],
-      "isSweetener": false,
-      "per100g": { "kcal": 335, "carbs": 0, "sugars": 0, "sugarAlcohol": 0, "protein": 88, "fat": 3.4, "sodium": 1005 }
+      "per100g": {
+        "kcal": 358,
+        "carbs": 53.16,
+        "sugars": 46.17,
+        "sugarAlcohol": 0,
+        "protein": 33.88,
+        "fat": 0.97,
+        "sodium": 432
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "분유_탈지",
+        "foodCode": "R213-002050000-0000",
+        "dataDate": "2025-12-23"
+      }
     },
     {
       "id": "wheat-flour",
       "name": "밀가루",
-      "aliases": ["중력분", "소맥분"],
+      "aliases": [
+        "중력분",
+        "소맥분",
+        "중력밀가루"
+      ],
       "isSweetener": false,
-      "per100g": { "kcal": 364, "carbs": 76, "sugars": 0.3, "sugarAlcohol": 0, "protein": 10, "fat": 1, "sodium": 2 }
+      "per100g": {
+        "kcal": 375,
+        "carbs": 76.64,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 10.34,
+        "fat": 1.01,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "밀_중력밀가루_분말화한것",
+        "foodCode": "R101-016080006-0000",
+        "dataDate": "2025-12-23"
+      }
     },
     {
       "id": "almond",
       "name": "아몬드",
       "aliases": [],
       "isSweetener": false,
-      "per100g": { "kcal": 579, "carbs": 21.6, "sugars": 4.4, "sugarAlcohol": 0, "protein": 21.2, "fat": 49.9, "sodium": 1 }
-    },
-    {
-      "id": "cocoa-powder",
-      "name": "코코아분말",
-      "aliases": ["코코아파우더", "무가당 코코아분말"],
-      "isSweetener": false,
-      "per100g": { "kcal": 228, "carbs": 57.9, "sugars": 1.8, "sugarAlcohol": 0, "protein": 19.6, "fat": 13.7, "sodium": 21 }
+      "per100g": {
+        "kcal": 581,
+        "carbs": 20.09,
+        "sugars": 6.82,
+        "sugarAlcohol": 0,
+        "protein": 23.44,
+        "fat": 49.96,
+        "sodium": 6
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "아몬드_말린것",
+        "foodCode": "R105-020000002-0000",
+        "dataDate": "2025-12-23"
+      }
     },
     {
       "id": "soybean-oil",
       "name": "대두유",
-      "aliases": ["콩기름", "식물성유지"],
+      "aliases": [
+        "콩기름",
+        "식물성유지"
+      ],
       "isSweetener": false,
-      "per100g": { "kcal": 884, "carbs": 0, "sugars": 0, "sugarAlcohol": 0, "protein": 0, "fat": 100, "sodium": 0 }
+      "per100g": {
+        "kcal": 921,
+        "carbs": 0,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 99.96,
+        "sodium": 0
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "콩기름",
+        "foodCode": "R114-022000000-0000",
+        "dataDate": "2025-12-23"
+      }
     },
     {
       "id": "whole-egg",
       "name": "전란",
-      "aliases": ["달걀", "계란", "전란액"],
+      "aliases": [
+        "달걀",
+        "계란",
+        "전란액"
+      ],
       "isSweetener": false,
-      "per100g": { "kcal": 143, "carbs": 0.7, "sugars": 0.4, "sugarAlcohol": 0, "protein": 12.6, "fat": 9.5, "sodium": 142 }
+      "per100g": {
+        "kcal": 136,
+        "carbs": 0.79,
+        "sugars": 0.11,
+        "sugarAlcohol": 0,
+        "protein": 12.91,
+        "fat": 8.25,
+        "sodium": 139
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "달걀_생것",
+        "foodCode": "R210-003000001-0000",
+        "dataDate": "2025-12-23"
+      }
     },
     {
       "id": "salt",
       "name": "정제소금",
-      "aliases": ["소금", "식염"],
+      "aliases": [
+        "소금",
+        "식염"
+      ],
       "isSweetener": false,
-      "per100g": { "kcal": 0, "carbs": 0, "sugars": 0, "sugarAlcohol": 0, "protein": 0, "fat": 0, "sodium": 38758 }
+      "per100g": {
+        "kcal": 0,
+        "carbs": 0,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 0,
+        "sodium": 33597
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "소금",
+        "foodCode": "R318-020000000-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "brown-sugar",
+      "name": "흑설탕",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 379,
+        "carbs": 97.88,
+        "sugars": 90,
+        "sugarAlcohol": 0,
+        "protein": 0.12,
+        "fat": 0.01,
+        "sodium": 4
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "설탕_흑설탕",
+        "foodCode": "R103-011050000-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "yellow-sugar",
+      "name": "황설탕",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 386,
+        "carbs": 99.81,
+        "sugars": 97,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 0.01,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "설탕_황설탕",
+        "foodCode": "R103-011040000-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "honey",
+      "name": "꿀",
+      "aliases": [
+        "벌꿀"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 313,
+        "carbs": 84.83,
+        "sugars": 72.67,
+        "sugarAlcohol": 0,
+        "protein": 0.28,
+        "fat": 0.01,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "꿀",
+        "foodCode": "R103-003000000-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "bread-flour",
+      "name": "강력분",
+      "aliases": [
+        "강력밀가루"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 334,
+        "carbs": 72.89,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 13.59,
+        "fat": 1.11,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "밀_강력밀가루_분말화한것",
+        "foodCode": "R101-016010006-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "cake-flour",
+      "name": "박력분",
+      "aliases": [
+        "박력밀가루"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 374,
+        "carbs": 77.73,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 9.15,
+        "fat": 0.94,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "밀_박력밀가루_분말화한것",
+        "foodCode": "R101-016040006-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "whole-wheat-flour",
+      "name": "통밀가루",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 347,
+        "carbs": 73.77,
+        "sugars": 1.23,
+        "sugarAlcohol": 0,
+        "protein": 13.73,
+        "fat": 2.2,
+        "sodium": 5
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "밀_통밀가루_분말화한것",
+        "foodCode": "R101-016100006-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "whole-milk-powder",
+      "name": "전지분유",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 509,
+        "carbs": 39.07,
+        "sugars": 38.63,
+        "sugarAlcohol": 0,
+        "protein": 25.46,
+        "fat": 27.32,
+        "sodium": 322
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "분유_전지",
+        "foodCode": "R213-002040000-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "rice",
+      "name": "쌀",
+      "aliases": [
+        "백미",
+        "멥쌀"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 366,
+        "carbs": 78.74,
+        "sugars": 0.5,
+        "sugarAlcohol": 0,
+        "protein": 6.81,
+        "fat": 1.05,
+        "sodium": 2
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "멥쌀_백미_생것",
+        "foodCode": "R101-008000301-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "rice-flour",
+      "name": "쌀가루",
+      "aliases": [
+        "멥쌀가루"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 378,
+        "carbs": 81.07,
+        "sugars": 0.22,
+        "sugarAlcohol": 0,
+        "protein": 7.24,
+        "fat": 1.07,
+        "sodium": 2
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "멥쌀_백미_분말화한것",
+        "foodCode": "R101-008000306-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "brown-rice",
+      "name": "현미",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 357,
+        "carbs": 75.92,
+        "sugars": 1.18,
+        "sugarAlcohol": 0,
+        "protein": 7.33,
+        "fat": 2.23,
+        "sodium": 3
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "멥쌀_현미_생것",
+        "foodCode": "R101-008000501-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "glutinous-rice",
+      "name": "찹쌀",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 363,
+        "carbs": 78.17,
+        "sugars": 0.29,
+        "sugarAlcohol": 0,
+        "protein": 6.64,
+        "fat": 0.99,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "찹쌀_백미_생것",
+        "foodCode": "R101-038000301-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "glutinous-rice-flour",
+      "name": "찹쌀가루",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 377,
+        "carbs": 80.62,
+        "sugars": 0.41,
+        "sugarAlcohol": 0,
+        "protein": 7.56,
+        "fat": 0.98,
+        "sodium": 3
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "찹쌀_백미_분말화한것",
+        "foodCode": "R101-038000306-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "oat",
+      "name": "귀리",
+      "aliases": [
+        "오트",
+        "오트밀"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 371,
+        "carbs": 70,
+        "sugars": 0.61,
+        "sugarAlcohol": 0,
+        "protein": 13.41,
+        "fat": 3.69,
+        "sodium": 4
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "귀리_쌀귀리_도정_생것",
+        "foodCode": "R101-001020101-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "corn-starch",
+      "name": "옥수수전분",
+      "aliases": [
+        "콘스타치"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 366,
+        "carbs": 89.6,
+        "sugars": 0.05,
+        "sugarAlcohol": 0,
+        "protein": 0.19,
+        "fat": 0.56,
+        "sodium": 6
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "전분_옥수수_분말화한것",
+        "foodCode": "R102-014050006-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "potato-starch",
+      "name": "감자전분",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 334,
+        "carbs": 82.7,
+        "sugars": 0.05,
+        "sugarAlcohol": 0,
+        "protein": 0.07,
+        "fat": 0.02,
+        "sodium": 22
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "전분_감자_분말화한것",
+        "foodCode": "R102-014010006-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "sweet-potato-starch",
+      "name": "고구마전분",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 346,
+        "carbs": 85.85,
+        "sugars": 0.01,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 0.05,
+        "sodium": 8
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "전분_고구마_분말화한것",
+        "foodCode": "R102-014020006-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "soybean",
+      "name": "콩",
+      "aliases": [
+        "대두",
+        "노란콩"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 409,
+        "carbs": 32.99,
+        "sugars": 6.64,
+        "sugarAlcohol": 0,
+        "protein": 36.21,
+        "fat": 14.71,
+        "sodium": 2
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "콩(대두)_노란콩_말린것",
+        "foodCode": "R104-012020002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "black-soybean",
+      "name": "서리태",
+      "aliases": [
+        "검정콩"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 413,
+        "carbs": 30.45,
+        "sugars": 6.45,
+        "sugarAlcohol": 0,
+        "protein": 38.68,
+        "fat": 15.86,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "콩(대두)_서리태_말린것",
+        "foodCode": "R104-012050002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "red-bean",
+      "name": "팥",
+      "aliases": [
+        "붉은팥"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 335,
+        "carbs": 58.56,
+        "sugars": 0.45,
+        "sugarAlcohol": 0,
+        "protein": 21.82,
+        "fat": 1.07,
+        "sodium": 2
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "팥_붉은팥_말린것",
+        "foodCode": "R104-018020002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "mung-bean",
+      "name": "녹두",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 352,
+        "carbs": 60.15,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 24.51,
+        "fat": 1.52,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "녹두_말린것",
+        "foodCode": "R104-002000002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "peanut",
+      "name": "땅콩",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 520,
+        "carbs": 18.36,
+        "sugars": 4.4,
+        "sugarAlcohol": 0,
+        "protein": 25.74,
+        "fat": 42.57,
+        "sodium": 5
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "땅콩_말린것",
+        "foodCode": "R105-007000002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "sesame",
+      "name": "참깨",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 556,
+        "carbs": 21.77,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 25.41,
+        "fat": 45.31,
+        "sodium": 4
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "참깨_흰깨_말린것",
+        "foodCode": "R105-026020002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "perilla-seed",
+      "name": "들깨",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 530,
+        "carbs": 29.26,
+        "sugars": 1.46,
+        "sugarAlcohol": 0,
+        "protein": 22.68,
+        "fat": 39.74,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "들깨_말린것",
+        "foodCode": "R105-005000002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "walnut",
+      "name": "호두",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 688,
+        "carbs": 7.92,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 15.47,
+        "fat": 71.99,
+        "sodium": 3
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "호두_말린것",
+        "foodCode": "R105-035000002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "pine-nut",
+      "name": "잣",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 658,
+        "carbs": 12.5,
+        "sugars": 2.02,
+        "sugarAlcohol": 0,
+        "protein": 16.62,
+        "fat": 65.69,
+        "sodium": 3
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "잣_생것",
+        "foodCode": "R105-023000001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "hazelnut",
+      "name": "헤이즐넛",
+      "aliases": [
+        "개암"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 628,
+        "carbs": 16.7,
+        "sugars": 4.34,
+        "sugarAlcohol": 0,
+        "protein": 14.95,
+        "fat": 60.75,
+        "sodium": 0
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "개암(헤이즐넛)_말린것",
+        "foodCode": "R105-001000002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "pistachio",
+      "name": "피스타치오",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 560,
+        "carbs": 27.17,
+        "sugars": 7.66,
+        "sugarAlcohol": 0,
+        "protein": 20.16,
+        "fat": 45.32,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "피스타치오넛_말린것",
+        "foodCode": "R105-032000002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "coconut",
+      "name": "코코넛",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 660,
+        "carbs": 23.65,
+        "sugars": 7.35,
+        "sugarAlcohol": 0,
+        "protein": 6.88,
+        "fat": 64.53,
+        "sodium": 37
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "코코넛_말린것",
+        "foodCode": "R105-030000002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "coconut-oil",
+      "name": "코코넛오일",
+      "aliases": [
+        "코코넛유"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 918,
+        "carbs": 0.33,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 99.67,
+        "sodium": 18
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "코코넛유",
+        "foodCode": "R114-021000000-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "olive-oil",
+      "name": "올리브유",
+      "aliases": [
+        "올리브오일"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 921,
+        "carbs": 0,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 100,
+        "sodium": 7
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "올리브유",
+        "foodCode": "R114-017000000-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "corn-oil",
+      "name": "옥수수유",
+      "aliases": [
+        "옥수수기름"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 919,
+        "carbs": 0.17,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 0,
+        "fat": 99.74,
+        "sodium": 25
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "옥수수기름",
+        "foodCode": "R114-016000000-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "green-tea-powder",
+      "name": "녹차분말",
+      "aliases": [
+        "녹차가루"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 379,
+        "carbs": 66.91,
+        "sugars": null,
+        "sugarAlcohol": 0,
+        "protein": 22.37,
+        "fat": 2.47,
+        "sodium": 23
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "녹차_분말화한것",
+        "foodCode": "R115-007000006-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "ginger",
+      "name": "생강",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 42,
+        "carbs": 9.82,
+        "sugars": 0.45,
+        "sugarAlcohol": 0,
+        "protein": 0.97,
+        "fat": 0.15,
+        "sodium": 4
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "생강_뿌리줄기_생것",
+        "foodCode": "R106-101002501-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "ginger-powder",
+      "name": "생강가루",
+      "aliases": [
+        "생강분말"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 385,
+        "carbs": 55.6,
+        "sugars": null,
+        "sugarAlcohol": 0,
+        "protein": 15.5,
+        "fat": 11.6,
+        "sodium": 60
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "생강_ 가루",
+        "foodCode": "R118-055030306-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "cinnamon-powder",
+      "name": "계피가루",
+      "aliases": [
+        "계피분말",
+        "시나몬가루"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 349,
+        "carbs": 80.93,
+        "sugars": 1.93,
+        "sugarAlcohol": 0,
+        "protein": 3.63,
+        "fat": 1.15,
+        "sodium": 18
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "계피_분말화한것",
+        "foodCode": "R118-003000006-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "jujube",
+      "name": "대추",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 276,
+        "carbs": 72.57,
+        "sugars": 59.09,
+        "sugarAlcohol": 0,
+        "protein": 3.73,
+        "fat": 0.25,
+        "sodium": 2
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "대추_말린것",
+        "foodCode": "R108-016000002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "ginseng",
+      "name": "인삼",
+      "aliases": [
+        "수삼"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 90,
+        "carbs": 18.85,
+        "sugars": 8.1,
+        "sugarAlcohol": 0,
+        "protein": 4.12,
+        "fat": 0.76,
+        "sodium": 12
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "인삼_수삼_생것",
+        "foodCode": "R120-021020001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "red-ginseng",
+      "name": "홍삼",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 309,
+        "carbs": 68.25,
+        "sugars": 8.3,
+        "sugarAlcohol": 0,
+        "protein": 13.02,
+        "fat": 1.24,
+        "sodium": 45
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "인삼_홍삼_말린것",
+        "foodCode": "R120-021030002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "bellflower-root",
+      "name": "도라지",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 56,
+        "carbs": 13.08,
+        "sugars": 1.15,
+        "sugarAlcohol": 0,
+        "protein": 1.7,
+        "fat": 0.11,
+        "sodium": 3
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "도라지_뿌리_생것",
+        "foodCode": "R106-044007601-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "bellflower-root-powder",
+      "name": "도라지분말",
+      "aliases": [
+        "도라지가루"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 339,
+        "carbs": 76.64,
+        "sugars": 12.27,
+        "sugarAlcohol": 0,
+        "protein": 12.53,
+        "fat": 1.12,
+        "sodium": 29
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "도라지_뿌리_분말화한것",
+        "foodCode": "R106-044007606-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "lemon",
+      "name": "레몬",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 36,
+        "carbs": 9.27,
+        "sugars": 1.87,
+        "sugarAlcohol": 0,
+        "protein": 0.71,
+        "fat": 0.08,
+        "sodium": 2
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "레몬_생것",
+        "foodCode": "R108-024000001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "apple",
+      "name": "사과",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 57,
+        "carbs": 14.11,
+        "sugars": 10.93,
+        "sugarAlcohol": 0,
+        "protein": 0.2,
+        "fat": 0.66,
+        "sodium": 0
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "사과_생것",
+        "foodCode": "R108-050000001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "strawberry",
+      "name": "딸기",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 33,
+        "carbs": 8.15,
+        "sugars": 6.14,
+        "sugarAlcohol": 0,
+        "protein": 0.75,
+        "fat": 0.14,
+        "sodium": 1
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "딸기_개량종_생것",
+        "foodCode": "R108-019010001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "banana",
+      "name": "바나나",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 77,
+        "carbs": 20,
+        "sugars": 14.4,
+        "sugarAlcohol": 0,
+        "protein": 1.11,
+        "fat": 0.2,
+        "sodium": 0
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "바나나_생것",
+        "foodCode": "R108-037000001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "blueberry",
+      "name": "블루베리",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 48,
+        "carbs": 12.57,
+        "sugars": 9.96,
+        "sugarAlcohol": 0,
+        "protein": 0.55,
+        "fat": 0.09,
+        "sodium": 0
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "블루베리_생것",
+        "foodCode": "R108-047000001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "sweet-pumpkin",
+      "name": "단호박",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 57,
+        "carbs": 13.63,
+        "sugars": 4.74,
+        "sugarAlcohol": 0,
+        "protein": 1.19,
+        "fat": 0.65,
+        "sodium": 0
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "호박_단호박_생것",
+        "foodCode": "R106-198040001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "sweet-potato",
+      "name": "고구마",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 147,
+        "carbs": 35.52,
+        "sugars": 9.83,
+        "sugarAlcohol": 0,
+        "protein": 1.09,
+        "fat": 0.15,
+        "sodium": 8
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "고구마_생것",
+        "foodCode": "R102-006000001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "tomato",
+      "name": "토마토",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 19,
+        "carbs": 4.26,
+        "sugars": 2.37,
+        "sugarAlcohol": 0,
+        "protein": 1.03,
+        "fat": 0.18,
+        "sodium": 2
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "토마토_생것",
+        "foodCode": "R106-186000001-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "carrot",
+      "name": "당근",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 31,
+        "carbs": 7.03,
+        "sugars": 6.23,
+        "sugarAlcohol": 0,
+        "protein": 1.02,
+        "fat": 0.13,
+        "sodium": 23
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "당근_뿌리_생것",
+        "foodCode": "R106-041007601-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "citron",
+      "name": "유자",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 49,
+        "carbs": 12.54,
+        "sugars": 4.1,
+        "sugarAlcohol": 0,
+        "protein": 0.93,
+        "fat": 0.09,
+        "sodium": 3
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "유자_전체_생것",
+        "foodCode": "R108-078007101-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "omija",
+      "name": "오미자",
+      "aliases": [],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 362,
+        "carbs": 61.3,
+        "sugars": null,
+        "sugarAlcohol": 0,
+        "protein": 8.5,
+        "fat": 13.5,
+        "sodium": 4
+      },
+      "source": {
+        "type": "공식",
+        "name": "농촌진흥청 국가표준식품성분표",
+        "foodName": "오미자_말린것",
+        "foodCode": "R108-073000002-0000",
+        "dataDate": "2025-12-23"
+      }
+    },
+    {
+      "id": "soy-protein-isolate",
+      "name": "분리대두단백",
+      "aliases": [
+        "대두단백",
+        "분리대두단백분말"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 335,
+        "carbs": 0,
+        "sugars": 0,
+        "sugarAlcohol": 0,
+        "protein": 88,
+        "fat": 3.4,
+        "sodium": 1005
+      },
+      "source": {
+        "type": "참고값",
+        "name": "가공 원료라 공식 원재료 자료에 없음. 원료 규격서로 확인 필요."
+      }
+    },
+    {
+      "id": "cocoa-powder",
+      "name": "코코아분말",
+      "aliases": [
+        "코코아파우더",
+        "무가당 코코아분말"
+      ],
+      "isSweetener": false,
+      "per100g": {
+        "kcal": 228,
+        "carbs": 57.9,
+        "sugars": 1.8,
+        "sugarAlcohol": 0,
+        "protein": 19.6,
+        "fat": 13.7,
+        "sodium": 21
+      },
+      "source": {
+        "type": "참고값",
+        "name": "공식 원재료 자료에 없음. 원료 규격서로 확인 필요."
+      }
     }
   ]
 }

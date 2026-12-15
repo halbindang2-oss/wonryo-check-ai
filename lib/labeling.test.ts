@@ -13,6 +13,10 @@ describe("알레르기 대조", () => {
     expect(matchAllergens("코코넛밀크")).toEqual([]);
     expect(matchAllergens("밀크초콜릿향")).not.toContain("밀");
     expect(matchAllergens("메밀가루")).toEqual(["메밀"]);
+    expect(matchAllergens("땅콩")).toEqual(["땅콩"]); // "콩"이 들어 있어도 대두가 아니다
+  });
+  it("콩 품종 이름도 대두로 찾는다", () => {
+    expect(matchAllergens("서리태")).toEqual(["대두"]);
   });
   it("2028년 시행 예정 항목도 찾는다", () => {
     expect(matchAllergens("아몬드")).toEqual(["아몬드"]);

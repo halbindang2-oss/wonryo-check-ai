@@ -33,26 +33,36 @@ function suggestOfficial(text: string, limit = 6): [string, number | null][] {
   return OFFICIAL_LIST.filter(([n]) => words.every((w) => squash(n).includes(w))).slice(0, limit);
 }
 
+// 원료마다 중량(g)을 넣으면 비율(%)은 중량 ÷ 전체 중량 × 100으로 자동 계산한다. (2026-12-15 사용자 요청)
 type RowDraft = {
   id: number;
   name: string;
-  ratio: string;
+  /** 넣는 중량 (g) */
+  weight: string;
+  /** 예전 입력(비율 직접 입력)이 탭에 남아 있을 때만 쓴다. 불러올 때 중량으로 옮긴다. */
+  ratio?: string;
   price: string;
   manual: Partial<Record<NutrientKey, string>>;
 };
 
 type Draft = { productName: string; productType: ProductType; claims?: string; rows: RowDraft[] };
 
+const emptyRow = (id: number): RowDraft => ({ id, name: "", weight: "", price: "", manual: {} });
+
 const EMPTY_DRAFT: Draft = {
   productName: "",
   productType: "food",
   claims: "",
-  rows: [
-    { id: 1, name: "", ratio: "", price: "", manual: {} },
-    { id: 2, name: "", ratio: "", price: "", manual: {} },
-    { id: 3, name: "", ratio: "", price: "", manual: {} },
-  ],
+  rows: [emptyRow(1), emptyRow(2), emptyRow(3)],
 };
+
+/** 예전 입력(비율 %)은 100g 배합으로 보고 같은 숫자를 중량(g)으로 옮긴다. */
+function migrateDraft(draft: Draft): Draft {
+  return {
+    ...draft,
+    rows: draft.rows.map((r) => ({ ...r, weight: r.weight ?? r.ratio ?? "", ratio: undefined })),
+  };
+}
 
 function toNumber(text: string): number | null {
   if (text.trim() === "") return null;
@@ -74,7 +84,7 @@ export function RecipeForm() {
   }
   let initial = EMPTY_DRAFT;
   try {
-    if (saved) initial = JSON.parse(saved) as Draft;
+    if (saved) initial = migrateDraft(JSON.parse(saved) as Draft);
   } catch {
     initial = EMPTY_DRAFT;
   }
@@ -95,15 +105,27 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
     update({ ...draft, rows: draft.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
   const addRow = () => {
     const id = Math.max(0, ...draft.rows.map((r) => r.id)) + 1;
-    update({ ...draft, rows: [...draft.rows, { id, name: "", ratio: "", price: "", manual: {} }] });
+    update({ ...draft, rows: [...draft.rows, emptyRow(id)] });
   };
   const removeRow = (id: number) =>
     update({ ...draft, rows: draft.rows.filter((r) => r.id !== id) });
 
-  const filledRows = draft.rows.filter((r) => r.name.trim() || r.ratio.trim());
-  const ratioSum =
-    Math.round(filledRows.reduce((acc, r) => acc + (toNumber(r.ratio) ?? 0), 0) * 100) / 100;
-  const sumOk = Math.abs(ratioSum - 100) <= 0.5;
+  const filledRows = draft.rows.filter((r) => r.name.trim() || r.weight.trim());
+  // 전체 중량과 자동 비율
+  const totalWeight = filledRows.reduce((acc, r) => {
+    const w = toNumber(r.weight);
+    return acc + (w !== null && w > 0 ? w : 0);
+  }, 0);
+  const ratioOf = (r: RowDraft): number | null => {
+    const w = toNumber(r.weight);
+    if (w === null || w <= 0 || totalWeight <= 0) return null;
+    return (w / totalWeight) * 100;
+  };
+  const badWeight = filledRows.some((r) => {
+    const w = toNumber(r.weight);
+    return w === null || w <= 0;
+  });
+  const fmt = (v: number, digits = 2) => Math.round(v * 10 ** digits) / 10 ** digits;
 
   // 예상 당: 원료 100g당 당류 × 비율(%) ÷ 100 = 이 원료가 제품 100g(음료는 100ml)에 보태는 당류(g)
   // 값이 없는 원료는 0으로 치지 않고 "데이터 없음"으로 남긴다.
@@ -117,40 +139,33 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
     return toNumber(row.manual.sugars ?? "");
   };
   const sugarRows = filledRows
-    .filter((r) => r.name.trim() && toNumber(r.ratio) !== null)
+    .filter((r) => r.name.trim() && ratioOf(r) !== null)
     .map((r) => {
       const sugar = sugarOf(r);
-      return { id: r.id, contribution: sugar === null ? null : (sugar * (toNumber(r.ratio) ?? 0)) / 100 };
+      return { id: r.id, contribution: sugar === null ? null : (sugar * (ratioOf(r) ?? 0)) / 100 };
     });
   const sugarById = new Map(sugarRows.map((s) => [s.id, s.contribution]));
   const sugarTotal = Math.round(sugarRows.reduce((a, s) => a + (s.contribution ?? 0), 0) * 100) / 100;
   const sugarMissing = sugarRows.some((s) => s.contribution === null);
   const sugarUnit = draft.productType === "beverage" ? "100ml" : "100g";
 
-  // 합계가 100%가 아닐 때, 모자라거나 넘치는 만큼을 한 원료에 더하거나 빼서 맞춘다.
-  // 맞출 원료: 정제수·물이 있으면 그것, 없으면 가장 많이 넣은 원료 (보통 맛에 영향이 가장 적다)
-  const balanceRow = (() => {
-    const named = filledRows.filter((r) => r.name.trim() && toNumber(r.ratio) !== null);
-    if (named.length === 0) return null;
-    const water = named.find((r) => r.name.trim() === "물" || findIngredient(r.name)?.name === "정제수");
-    return water ?? named.reduce((a, b) => ((toNumber(b.ratio) ?? 0) > (toNumber(a.ratio) ?? 0) ? b : a));
-  })();
-  const gap = Math.round((100 - ratioSum) * 100) / 100;
-  const balancedRatio = balanceRow ? Math.round(((toNumber(balanceRow.ratio) ?? 0) + gap) * 100) / 100 : 0;
-  const canBalance = ratioSum !== 100 && gap !== 0 && balanceRow !== null && balancedRatio > 0;
-  const fillRemainder = () => {
-    if (!canBalance || !balanceRow) return;
-    updateRow(balanceRow.id, { ratio: String(balancedRatio) });
-  };
-
   const submit = () => {
     setError(null);
+    if (filledRows.length === 0) {
+      setError("원료를 하나 이상 넣어 주세요.");
+      return;
+    }
+    if (badWeight) {
+      setError("중량은 0보다 큰 숫자(g)로 모두 입력해 주세요.");
+      return;
+    }
     const rows: RowInput[] = filledRows.map((r) => {
       const manual: RowInput["manual"] = {};
       for (const key of NUTRIENT_KEYS) manual[key] = toNumber(r.manual[key] ?? "");
       return {
         name: r.name.trim(),
-        ratio: toNumber(r.ratio) ?? NaN,
+        // 서버 계산은 비율(%)로 한다. 중량에서 자동 계산한 비율을 보낸다.
+        ratio: fmt(ratioOf(r) ?? NaN, 4),
         pricePerKg: toNumber(r.price),
         manual,
       };
@@ -248,11 +263,12 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
 
       {/* 가운데: 원료 표 */}
       <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-        <div className="mb-3 grid grid-cols-[1fr_6rem_8rem_7rem_2.5rem] gap-2 text-xs font-medium text-zinc-500">
+        <div className="mb-3 grid grid-cols-[minmax(8rem,1fr)_5rem_7rem_5.5rem_4rem_2rem] gap-2 text-xs font-medium text-zinc-500">
           <span>원료 이름</span>
-          <span>비율 (%)</span>
+          <span>중량 (g)</span>
           <span>1kg당 단가 (원)</span>
           <span className="text-right">예상 당 (제품 {sugarUnit}당)</span>
+          <span className="text-right">비율 (자동)</span>
           <span />
         </div>
         <datalist id="ingredient-names">
@@ -272,7 +288,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
             const suggestions = needsManual ? suggestOfficial(row.name) : [];
             return (
               <div key={row.id} className="flex flex-col gap-2">
-                <div className="grid grid-cols-[1fr_6rem_8rem_7rem_2.5rem] items-center gap-2">
+                <div className="grid grid-cols-[minmax(8rem,1fr)_5rem_7rem_5.5rem_4rem_2rem] items-center gap-2">
                   <input
                     aria-label="원료 이름"
                     list="ingredient-names"
@@ -282,11 +298,11 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                     className={inputClass}
                   />
                   <input
-                    aria-label="비율"
+                    aria-label="중량"
                     inputMode="decimal"
-                    value={row.ratio}
-                    onChange={(e) => updateRow(row.id, { ratio: e.target.value })}
-                    placeholder="0"
+                    value={row.weight}
+                    onChange={(e) => updateRow(row.id, { weight: e.target.value })}
+                    placeholder="g"
                     className={inputClass}
                   />
                   <input
@@ -307,6 +323,9 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                         {Math.round((sugarById.get(row.id) ?? 0) * 100) / 100} g
                       </span>
                     )}
+                  </span>
+                  <span aria-label="비율" className="text-right text-sm text-zinc-600">
+                    {ratioOf(row) === null ? <span className="text-zinc-300">-</span> : `${fmt(ratioOf(row) ?? 0)}%`}
                   </span>
                   <button
                     type="button"
@@ -382,30 +401,20 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
         </button>
       </section>
 
-      {/* 아래: 비율 합계와 점검 버튼 */}
+      {/* 아래: 전체 중량, 예상 당류와 점검 버튼 (비율은 중량에서 자동 계산되어 항상 100%) */}
       <section className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col items-start gap-2">
-          <p className={`text-sm ${sumOk ? "text-emerald-700" : "text-zinc-600"}`}>
-            비율 합계: <strong className="text-lg">{ratioSum}%</strong>{" "}
-            {sumOk ? "· 100%예요" : "· 100%(±0.5%)가 되어야 점검할 수 있어요"}
+          <p className="text-sm text-zinc-700">
+            전체 중량: <strong className="text-lg">{fmt(totalWeight)} g</strong>
+            {badWeight && filledRows.length > 0 && (
+              <span className="text-xs text-amber-700"> · 중량을 넣지 않은 원료가 있어요</span>
+            )}
           </p>
           {sugarRows.length > 0 && (
             <p className="text-sm text-zinc-700">
               예상 당류: <strong className="text-lg">{sugarMissing ? "최소 " : ""}{sugarTotal} g</strong> / 제품 {sugarUnit}
               {sugarMissing && <span className="text-xs text-amber-700"> · 당류 데이터 없는 원료가 있어 실제는 더 많을 수 있어요</span>}
             </p>
-          )}
-          {canBalance && balanceRow && (
-            <button
-              type="button"
-              onClick={fillRemainder}
-              className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-100"
-            >
-              {gap > 0
-                ? `남은 ${gap}%를 ${balanceRow.name.trim()}에 채우기`
-                : `넘친 ${-gap}%를 ${balanceRow.name.trim()}에서 빼기`}{" "}
-              ({balanceRow.ratio}% → {balancedRatio}%)
-            </button>
           )}
         </div>
         <button

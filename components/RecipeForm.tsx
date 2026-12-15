@@ -45,7 +45,14 @@ type RowDraft = {
   manual: Partial<Record<NutrientKey, string>>;
 };
 
-type Draft = { productName: string; productType: ProductType; claims?: string; rows: RowDraft[] };
+type Draft = {
+  productName: string;
+  productType: ProductType;
+  claims?: string;
+  /** 제품 1개 중량(g). 넣으면 1개당 원가를 보여 준다. */
+  unitWeight?: string;
+  rows: RowDraft[];
+};
 
 const emptyRow = (id: number): RowDraft => ({ id, name: "", weight: "", price: "", manual: {} });
 
@@ -148,6 +155,24 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
   const sugarTotal = Math.round(sugarRows.reduce((a, s) => a + (s.contribution ?? 0), 0) * 100) / 100;
   const sugarMissing = sugarRows.some((s) => s.contribution === null);
   const sugarUnit = draft.productType === "beverage" ? "100ml" : "100g";
+
+  // 원가: 원료 원가 = 중량(g) × 1kg당 단가 ÷ 1000. 단가가 빠진 원료는 0원으로 치지 않고 "최소"로 표시한다.
+  const costRows = filledRows.filter((r) => r.name.trim() && ratioOf(r) !== null);
+  const pricedCost = costRows.reduce((acc, r) => {
+    const price = toNumber(r.price);
+    return price !== null && price >= 0 ? acc + ((toNumber(r.weight) ?? 0) * price) / 1000 : acc;
+  }, 0);
+  const missingPriceRows = costRows.filter((r) => {
+    const price = toNumber(r.price);
+    return price === null || price < 0;
+  });
+  const anyPrice = missingPriceRows.length < costRows.length;
+  const batchCost = pricedCost;
+  const costPerKg = totalWeight > 0 ? (batchCost / totalWeight) * 1000 : 0;
+  const unitWeight = toNumber(draft.unitWeight ?? "");
+  const unitCost = unitWeight !== null && unitWeight > 0 && totalWeight > 0 ? (batchCost / totalWeight) * unitWeight : null;
+  const won = (v: number) => `${Math.round(v).toLocaleString("ko-KR")}원`;
+  const costPrefix = missingPriceRows.length > 0 ? "최소 " : "";
 
   const submit = () => {
     setError(null);
@@ -263,12 +288,12 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
 
       {/* 가운데: 원료 표 */}
       <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-        <div className="mb-3 grid grid-cols-[minmax(8rem,1fr)_5rem_7rem_5.5rem_4rem_2rem] gap-2 text-xs font-medium text-zinc-500">
+        <div className="mb-3 grid grid-cols-[minmax(8rem,1fr)_5rem_5.5rem_4rem_7rem_2rem] gap-2 text-xs font-medium text-zinc-500">
           <span>원료 이름</span>
           <span>중량 (g)</span>
-          <span>1kg당 단가 (원)</span>
           <span className="text-right">예상 당 (제품 {sugarUnit}당)</span>
           <span className="text-right">비율 (자동)</span>
+          <span>1kg당 단가 (원)</span>
           <span />
         </div>
         <datalist id="ingredient-names">
@@ -288,7 +313,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
             const suggestions = needsManual ? suggestOfficial(row.name) : [];
             return (
               <div key={row.id} className="flex flex-col gap-2">
-                <div className="grid grid-cols-[minmax(8rem,1fr)_5rem_7rem_5.5rem_4rem_2rem] items-center gap-2">
+                <div className="grid grid-cols-[minmax(8rem,1fr)_5rem_5.5rem_4rem_7rem_2rem] items-center gap-2">
                   <input
                     aria-label="원료 이름"
                     list="ingredient-names"
@@ -305,14 +330,6 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                     placeholder="g"
                     className={inputClass}
                   />
-                  <input
-                    aria-label="1kg당 단가"
-                    inputMode="numeric"
-                    value={row.price}
-                    onChange={(e) => updateRow(row.id, { price: e.target.value })}
-                    placeholder="모르면 비움"
-                    className={inputClass}
-                  />
                   <span aria-label="예상 당" className="text-right text-sm">
                     {!sugarById.has(row.id) ? (
                       <span className="text-zinc-300">-</span>
@@ -327,6 +344,14 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                   <span aria-label="비율" className="text-right text-sm text-zinc-600">
                     {ratioOf(row) === null ? <span className="text-zinc-300">-</span> : `${fmt(ratioOf(row) ?? 0)}%`}
                   </span>
+                  <input
+                    aria-label="1kg당 단가"
+                    inputMode="numeric"
+                    value={row.price}
+                    onChange={(e) => updateRow(row.id, { price: e.target.value })}
+                    placeholder="모르면 비움"
+                    className={inputClass}
+                  />
                   <button
                     type="button"
                     onClick={() => removeRow(row.id)}
@@ -399,6 +424,56 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
         >
           + 원료 줄 추가
         </button>
+
+        {/* 원료 밑: 내 배합의 원가 (단가를 넣은 만큼 자동 계산) */}
+        {costRows.length > 0 && (
+          <div className="mt-5 rounded-xl bg-zinc-50 p-4">
+            <h3 className="text-sm font-semibold text-zinc-800">내 배합 원가</h3>
+            {!anyPrice ? (
+              <p className="mt-2 text-sm text-amber-700">
+                계산 보류: 1kg당 단가를 넣은 원료가 없어요. 단가를 넣으면 바로 계산돼요.
+              </p>
+            ) : (
+              <div className="mt-2 grid gap-3 text-sm sm:grid-cols-3">
+                <div>
+                  <p className="text-xs text-zinc-500">배합 전체 ({fmt(totalWeight)} g)</p>
+                  <p className="text-lg font-semibold text-zinc-900">{costPrefix}{won(batchCost)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-zinc-500">1kg당</p>
+                  <p className="text-lg font-semibold text-zinc-900">{costPrefix}{won(costPerKg)}</p>
+                </div>
+                <div>
+                  <label className="flex items-center gap-1 text-xs text-zinc-500">
+                    제품 1개
+                    <input
+                      aria-label="제품 1개 중량"
+                      inputMode="decimal"
+                      value={draft.unitWeight ?? ""}
+                      onChange={(e) => update({ ...draft, unitWeight: e.target.value })}
+                      placeholder="중량"
+                      className="w-16 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs text-zinc-900"
+                    />
+                    g당
+                  </label>
+                  <p className="text-lg font-semibold text-zinc-900">
+                    {unitCost === null ? (
+                      <span className="text-sm font-normal text-zinc-400">1개 중량을 넣으면 나와요</span>
+                    ) : (
+                      `${costPrefix}${won(unitCost)}`
+                    )}
+                  </p>
+                </div>
+              </div>
+            )}
+            {anyPrice && missingPriceRows.length > 0 && (
+              <p className="mt-2 text-xs text-amber-700">
+                단가를 넣지 않은 원료({missingPriceRows.map((r) => r.name.trim()).join(", ")})는 빠져 있어서 실제 원가는 더 높아요.
+              </p>
+            )}
+            <p className="mt-1 text-xs text-zinc-400">원료 원가 = 중량(g) × 1kg당 단가 ÷ 1000. 포장·가공비는 들어 있지 않아요.</p>
+          </div>
+        )}
       </section>
 
       {/* 아래: 전체 중량, 예상 당류와 점검 버튼 (비율은 중량에서 자동 계산되어 항상 100%) */}

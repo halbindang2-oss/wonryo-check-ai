@@ -5,6 +5,7 @@ import { requireAllowedUser } from "@/lib/auth";
 import { analyze, checkRatios, type AnalysisResult, type ProductType, type RowInput } from "@/lib/calc";
 import { NUTRIENT_KEYS } from "@/lib/ingredients";
 import { checkLabeling, type LabelingResult } from "@/lib/labeling";
+import { predictWithAI, type PredictOutcome } from "@/lib/openai.server";
 
 export type AnalyzeRequest = {
   productName: string;
@@ -21,6 +22,8 @@ export type AnalyzeResponse =
       claims: string;
       result: AnalysisResult;
       labeling: LabelingResult;
+      /** AI 예측을 따로 요청할 때 다시 보낼 입력값 (서버가 다시 검사·계산함) */
+      request: AnalyzeRequest;
     }
   | { ok: false; error: string };
 
@@ -75,5 +78,27 @@ export async function analyzeRecipe(request: AnalyzeRequest): Promise<AnalyzeRes
     claims: input.claims,
     result,
     labeling: checkLabeling(result, input.claims),
+    request: input,
   };
+}
+
+export type PredictResponse = PredictOutcome;
+
+/**
+ * AI 제형·맛 예측. 계산 결과는 먼저 보여 주고, 시간이 걸리는 AI 예측은 결과 화면에서 따로 부른다.
+ * 브라우저가 보낸 계산 결과는 믿지 않고, 입력값으로 서버에서 다시 계산한 뒤 AI에 보낸다.
+ */
+export async function predictFormulation(request: AnalyzeRequest): Promise<PredictResponse> {
+  await requireAllowedUser();
+
+  const input = sanitize(request);
+  if (!input || input.rows.length === 0 || input.rows.some((r) => !r.name)) {
+    return { ok: false, error: "예측할 배합이 올바르지 않아요. 배합 입력 화면에서 다시 점검해 주세요." };
+  }
+  if (!checkRatios(input.rows).ok) {
+    return { ok: false, error: "비율 합계가 맞지 않아 예측할 수 없어요." };
+  }
+
+  const analysis = analyze(input.rows, input.productType);
+  return predictWithAI(input.productName || "이름 없는 제품", analysis);
 }

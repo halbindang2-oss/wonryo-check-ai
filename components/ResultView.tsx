@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import type { AnalyzeResponse } from "@/app/check/actions";
 import { LabelingView } from "@/components/LabelingView";
+import { PredictionPanel } from "@/components/PredictionPanel";
 import type { SugarLabel } from "@/lib/calc";
 import { INGREDIENT_SOURCE, NUTRIENT_KEYS, NUTRIENT_LABELS } from "@/lib/ingredients";
 import { readSession, RESULT_KEY } from "@/lib/session-store";
@@ -99,8 +100,9 @@ export function ResultView() {
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        {/* 왼쪽: 영양성분표 */}
+      <section className="grid items-start gap-4 lg:grid-cols-2">
+        {/* 왼쪽: 영양성분표와 원료 목록 */}
+        <div className="flex flex-col gap-4">
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
           <h2 className="font-semibold text-zinc-900">영양성분 ({unitLabel}당)</h2>
           <table className="mt-3 w-full text-sm">
@@ -127,7 +129,6 @@ export function ResultView() {
           )}
         </div>
 
-        {/* 오른쪽: 원료 목록 (제형·맛 예측은 다음 단계에서 이 자리에 들어감) */}
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
           <h2 className="font-semibold text-zinc-900">원료 목록</h2>
           <table className="mt-3 w-full text-sm">
@@ -157,10 +158,17 @@ export function ResultView() {
               ))}
             </tbody>
           </table>
-          <p className="mt-4 rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-500">
-            제형·맛 예측은 다음 단계에서 이 자리에 추가돼요.
-          </p>
         </div>
+        </div>
+
+        {/* 오른쪽: AI 제형·맛 예측 */}
+        {response.request ? (
+          <PredictionPanel request={response.request} />
+        ) : (
+          <p className="rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-amber-700">
+            AI 예측을 하려면 배합 입력 화면에서 다시 점검해 주세요.
+          </p>
+        )}
       </section>
 
       {/* 아래: 표시사항 점검 */}

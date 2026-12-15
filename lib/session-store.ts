@@ -3,6 +3,7 @@
 
 export const DRAFT_KEY = "wonryo:draft";
 export const RESULT_KEY = "wonryo:lastResult";
+export const PREDICTION_KEY = "wonryo:lastPrediction";
 
 export function readSession(key: string): string | null {
   if (typeof window === "undefined") return null;

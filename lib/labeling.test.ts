@@ -88,6 +88,9 @@ describe("식품유형", () => {
     expect(checkLabeling(result, "", "식육추출가공품").checks.some((c) => c.title === "식육 원료가 보이지 않아요")).toBe(true);
     const meat = analyze(rows(["정제수", "흑염소 추출물", "사골"]), "beverage");
     expect(checkLabeling(meat, "", "식육추출가공품").checks.some((c) => c.title === "식육 원료가 보이지 않아요")).toBe(false);
+    // 녹용(사슴)도 식육 원료로 본다.
+    const antler = analyze(rows(["정제수", "녹용"]), "beverage");
+    expect(checkLabeling(antler, "", "식육추출가공품").checks.some((c) => c.title === "식육 원료가 보이지 않아요")).toBe(false);
   });
 
   it("액상차에 식육 원료가 들어가면 확인 필요", () => {

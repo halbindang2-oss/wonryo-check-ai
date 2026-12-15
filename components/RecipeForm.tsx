@@ -59,6 +59,8 @@ type Draft = {
   claims?: string;
   /** 식품유형 (예: 액상차, 식육추출가공품). 고르지 않으면 빈 문자열 */
   foodCategory?: FoodCategory | "";
+  /** 그 유형으로 만들 제품 (예: 사골곰탕). 로스율을 제품마다 따로 기억한다. */
+  foodProduct?: string;
   /** 제품 1개 중량(g). 넣으면 1개당 원가를 보여 준다. */
   unitWeight?: string;
   /** 완성량(g): 추출·농축·여과 뒤 실제로 남는 양. 넣으면 로스율을 자동 계산한다. */
@@ -68,21 +70,195 @@ type Draft = {
   rows: RowDraft[];
 };
 
-/** 식품유형별로 마지막에 쓴 로스율을 이 브라우저에 기억한다. */
-const LOSS_KEY = (category: string) => `wonryo:lossRate:${category || "없음"}`;
-function readSavedLoss(category: string): string {
+/** 제품(없으면 식품유형)별로 마지막에 쓴 로스율을 이 브라우저에 기억한다. 공정이 제품마다 달라서 제품별로 둔다. */
+const LOSS_KEY = (category: string, product = "") =>
+  `wonryo:lossRate:${category || "없음"}${product ? `/${product}` : ""}`;
+function readSavedLoss(category: string, product = ""): string {
   try {
-    return window.localStorage.getItem(LOSS_KEY(category)) ?? "";
+    return window.localStorage.getItem(LOSS_KEY(category, product)) ?? "";
   } catch {
     return "";
   }
 }
-function writeSavedLoss(category: string, value: string) {
+function writeSavedLoss(category: string, value: string, product = "") {
   try {
-    window.localStorage.setItem(LOSS_KEY(category), value);
+    window.localStorage.setItem(LOSS_KEY(category, product), value);
   } catch {
     // 기억하지 못해도 계산은 계속한다.
   }
+}
+
+/** 사용자가 직접 추가한 제품 목록 (식품유형별, 이 브라우저에 기억) */
+const CUSTOM_KEY = (category: string) => `wonryo:customProducts:${category}`;
+function readCustomProducts(category: string): string[] {
+  try {
+    const list = JSON.parse(window.localStorage.getItem(CUSTOM_KEY(category)) ?? "[]");
+    return Array.isArray(list) ? list.filter((s): s is string => typeof s === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function writeCustomProducts(category: string, list: string[]) {
+  try {
+    window.localStorage.setItem(CUSTOM_KEY(category), JSON.stringify(list));
+  } catch {
+    // 기억하지 못해도 이번 입력은 계속한다.
+  }
+}
+
+/** 제품 이름, 그 밑에 식품유형과 그 유형으로 만들 제품을 고르는 칸 */
+function FoodTypePicker({
+  draft,
+  update,
+  inputClass,
+}: {
+  draft: Draft;
+  update: (next: Draft) => void;
+  inputClass: string;
+}) {
+  const category = draft.foodCategory ?? "";
+  const [customs, setCustoms] = useState<string[]>(() => (category ? readCustomProducts(category) : []));
+  const [adding, setAdding] = useState("");
+  const info = FOOD_CATEGORIES.find((c) => c.name === category);
+  const products = info ? [...info.products, ...customs.filter((c) => !(info.products as readonly string[]).includes(c))] : [];
+
+  // 유형이나 제품을 바꾸면 그 제품에 기억해 둔 로스율을 불러온다. (완성량을 넣어 둔 경우는 그대로)
+  const lossFor = (cat: string, product: string) =>
+    draft.yieldWeight?.trim() ? draft.lossRate : readSavedLoss(cat, product) || (product ? "" : draft.lossRate);
+
+  const chooseCategory = (name: FoodCategory | "") => {
+    setCustoms(name ? readCustomProducts(name) : []);
+    // 액체 제품 유형을 고르면 무당·저당 기준을 100ml(음료)로 맞춘다. 건강식품은 그대로 둔다.
+    const liquid = name !== "" && draft.productType === "food";
+    update({
+      ...draft,
+      foodCategory: name,
+      foodProduct: "",
+      productType: liquid ? "beverage" : draft.productType,
+      lossRate: lossFor(name, ""),
+    });
+  };
+  const chooseProduct = (product: string) => {
+    const next = draft.foodProduct === product ? "" : product;
+    update({
+      ...draft,
+      foodProduct: next,
+      // 제품 이름이 비어 있으면 고른 제품 이름으로 채운다.
+      productName: draft.productName.trim() ? draft.productName : next,
+      lossRate: lossFor(category, next),
+    });
+  };
+  const addProduct = () => {
+    const name = adding.trim().slice(0, 30);
+    if (!name || !category) return;
+    const list = customs.includes(name) ? customs : [...customs, name];
+    setCustoms(list);
+    writeCustomProducts(category, list);
+    setAdding("");
+    chooseProduct(name);
+  };
+  const removeCustom = (name: string) => {
+    const list = customs.filter((c) => c !== name);
+    setCustoms(list);
+    writeCustomProducts(category, list);
+    if (draft.foodProduct === name) update({ ...draft, foodProduct: "" });
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <label className="flex flex-col gap-1 text-sm text-zinc-700">
+        제품 이름
+        <input
+          value={draft.productName}
+          onChange={(e) => update({ ...draft, productName: e.target.value })}
+          placeholder="예: 무당 도라지 배즙"
+          className={inputClass}
+        />
+      </label>
+      <fieldset className="flex flex-col gap-2 text-sm text-zinc-700">
+        <legend className="mb-1">
+          식품유형 <span className="text-zinc-400">(선택)</span>
+        </legend>
+        <div className="flex flex-wrap gap-2">
+          {[{ name: "" as const }, ...FOOD_CATEGORIES].map((c) => {
+            const selected = category === c.name;
+            return (
+              <button
+                key={c.name || "none"}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => chooseCategory(c.name)}
+                className={`rounded-lg border px-4 py-2 ${
+                  selected ? "border-emerald-600 bg-emerald-50 font-medium text-emerald-800" : "border-zinc-300"
+                }`}
+              >
+                {c.name || "정하지 않음"}
+              </button>
+            );
+          })}
+        </div>
+        {info && (
+          <div className="rounded-lg bg-zinc-50 p-3">
+            <p className="text-xs text-zinc-500">
+              {info.hint}. 만들 제품을 고르면 로스율을 제품마다 따로 기억해요. 액체 제품이면 무당·저당은 100ml 기준이에요.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {products.map((product) => {
+                const selected = draft.foodProduct === product;
+                const custom = customs.includes(product) && !(info.products as readonly string[]).includes(product);
+                const savedLoss = readSavedLoss(category, product);
+                return (
+                  <span key={product} className="inline-flex items-center">
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => chooseProduct(product)}
+                      className={`rounded-full border px-3 py-1 text-xs ${
+                        selected
+                          ? "border-emerald-600 bg-emerald-600 text-white"
+                          : "border-zinc-300 bg-white text-zinc-700 hover:bg-emerald-50"
+                      }`}
+                    >
+                      {product}
+                      {savedLoss && <span className={selected ? "text-emerald-100" : "text-zinc-400"}> · 로스 {savedLoss}%</span>}
+                    </button>
+                    {custom && (
+                      <button
+                        type="button"
+                        onClick={() => removeCustom(product)}
+                        aria-label={`${product} 목록에서 빼기`}
+                        className="ml-0.5 text-xs text-zinc-400 hover:text-red-600"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+            <div className="mt-2 flex items-center gap-1">
+              <input
+                aria-label="제품 직접 추가"
+                value={adding}
+                onChange={(e) => setAdding(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addProduct();
+                  }
+                }}
+                placeholder="목록에 없는 제품 추가"
+                className="w-44 rounded border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900"
+              />
+              <button type="button" onClick={addProduct} className="rounded border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-100">
+                + 추가
+              </button>
+            </div>
+          </div>
+        )}
+      </fieldset>
+    </div>
+  );
 }
 
 const emptyRow = (id: number): RowDraft => ({ id, name: "", weight: "", price: "", manual: {} });
@@ -217,7 +393,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
   const unitCost = unitWeight !== null && unitWeight > 0 && totalWeight > 0 ? (finishedPerKg * unitWeight) / 1000 : null;
   const setLossRate = (value: string) => {
     update({ ...draft, lossRate: value });
-    writeSavedLoss(draft.foodCategory ?? "", value);
+    writeSavedLoss(draft.foodCategory ?? "", value, draft.foodProduct ?? "");
   };
   const won = (v: number) => `${Math.round(v).toLocaleString("ko-KR")}원`;
   const costPrefix = missingPriceRows.length > 0 ? "최소 " : "";
@@ -250,6 +426,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
           productName: draft.productName,
           productType: draft.productType,
           foodCategory: draft.foodCategory ?? "",
+          foodProduct: draft.foodProduct ?? "",
           claims: draft.claims ?? "",
           rows,
         });
@@ -284,54 +461,8 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
     <div className="flex flex-col gap-6">
       {/* 위: 식품유형, 제품 이름과 형태 */}
       <section className="grid gap-4 rounded-2xl border border-zinc-200 bg-white p-5 sm:grid-cols-[2fr_1fr]">
-        <fieldset className="flex flex-col gap-1 text-sm text-zinc-700 sm:col-span-2">
-          <legend className="mb-1">
-            식품유형 <span className="text-zinc-400">(선택)</span>
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {[{ name: "" as const, hint: "" }, ...FOOD_CATEGORIES].map((c) => {
-              const selected = (draft.foodCategory ?? "") === c.name;
-              return (
-                <button
-                  key={c.name || "none"}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => {
-                    // 액체 제품 유형을 고르면 무당·저당 기준을 100ml(음료)로 맞춘다. 건강식품은 그대로 둔다.
-                    const liquid = c.name !== "" && draft.productType === "food";
-                    const saved = readSavedLoss(c.name);
-                    update({
-                      ...draft,
-                      foodCategory: c.name,
-                      productType: liquid ? "beverage" : draft.productType,
-                      lossRate: draft.yieldWeight?.trim() ? draft.lossRate : saved || draft.lossRate,
-                    });
-                  }}
-                  className={`rounded-lg border px-4 py-2 ${
-                    selected ? "border-emerald-600 bg-emerald-50 font-medium text-emerald-800" : "border-zinc-300"
-                  }`}
-                >
-                  {c.name || "정하지 않음"}
-                </button>
-              );
-            })}
-          </div>
-          {draft.foodCategory && (
-            <p className="text-xs text-zinc-500">
-              {FOOD_CATEGORIES.find((c) => c.name === draft.foodCategory)?.hint} · 액체 제품이면 무당·저당은 100ml
-              기준이에요. 아래 제품 형태에서 바꿀 수 있어요.
-            </p>
-          )}
-        </fieldset>
-        <label className="flex flex-col gap-1 text-sm text-zinc-700">
-          제품 이름
-          <input
-            value={draft.productName}
-            onChange={(e) => update({ ...draft, productName: e.target.value })}
-            placeholder="예: 무당 초코 단백질 음료"
-            className={inputClass}
-          />
-        </label>
+        {/* 왼쪽: 제품 이름, 그 밑에 식품유형과 만들 제품 */}
+        <FoodTypePicker draft={draft} update={update} inputClass={inputClass} />
         <fieldset className="flex flex-col gap-1 text-sm text-zinc-700">
           <legend className="mb-1">제품 형태</legend>
           <div className="flex gap-2">
@@ -559,7 +690,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                             y !== null && y > 0 && totalWeight > 0 && y <= totalWeight
                               ? String(fmt(((totalWeight - y) / totalWeight) * 100, 1))
                               : draft.lossRate ?? "";
-                          if (computed !== (draft.lossRate ?? "")) writeSavedLoss(draft.foodCategory ?? "", computed);
+                          if (computed !== (draft.lossRate ?? "")) writeSavedLoss(draft.foodCategory ?? "", computed, draft.foodProduct ?? "");
                           update({ ...draft, yieldWeight: e.target.value, lossRate: computed });
                         }}
                         placeholder="g"

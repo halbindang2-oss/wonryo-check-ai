@@ -148,7 +148,7 @@ export function ResultView() {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-zinc-500">
-        {response.request?.foodCategory ? `${response.request.foodCategory} · ` : ""}
+        {response.request?.foodCategory ? `${response.request.foodCategory}${response.request.foodProduct ? ` (${response.request.foodProduct})` : ""} · ` : ""}
         {productName} · {PRODUCT_TYPE_LABELS[result.productType] ?? "일반 식품"} · 원료{" "}
         {result.rows.length}개 · 비율 합계 {result.ratioSum}%
       </p>

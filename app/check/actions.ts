@@ -13,6 +13,8 @@ export type AnalyzeRequest = {
   productType: ProductType;
   /** 식품유형 (선택, 예: "액상차", "식육추출가공품"). 고르지 않으면 빈 문자열 */
   foodCategory?: FoodCategory | "";
+  /** 그 유형으로 만들 제품 (선택, 예: "사골곰탕") */
+  foodProduct?: string;
   /** 포장에 쓸 강조 문구 (선택, 예: "무당, 제로슈거") */
   claims: string;
   rows: RowInput[];
@@ -55,6 +57,7 @@ function sanitize(request: AnalyzeRequest): AnalyzeRequest | null {
     productName: String(request.productName ?? "").trim().slice(0, 100),
     productType,
     foodCategory: isFoodCategory(request.foodCategory) ? request.foodCategory : "",
+    foodProduct: isFoodCategory(request.foodCategory) ? String(request.foodProduct ?? "").trim().slice(0, 30) : "",
     claims: String(request.claims ?? "").trim().slice(0, 300),
     rows,
   };
@@ -105,5 +108,5 @@ export async function predictFormulation(request: AnalyzeRequest): Promise<Predi
   }
 
   const analysis = analyze(input.rows, input.productType);
-  return predictWithAI(input.productName || "이름 없는 제품", analysis, input.foodCategory);
+  return predictWithAI(input.productName || "이름 없는 제품", analysis, [input.foodCategory, input.foodProduct].filter(Boolean).join(" / "));
 }

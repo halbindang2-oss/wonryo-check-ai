@@ -68,7 +68,7 @@ export function buildLogMarkdown(response: OkResponse, extras: LogExtras, date =
 
   lines.push(`# 연구일지: ${productName}`, "");
   lines.push(`- 기록 일시: ${day} ${time}`);
-  lines.push(`- 식품유형: ${response.request?.foodCategory || "정하지 않음"}`);
+  lines.push(`- 식품유형: ${response.request?.foodCategory || "정하지 않음"}${response.request?.foodProduct ? ` · 제품: ${response.request.foodProduct}` : ""}`);
   lines.push(`- 제품 형태: ${PRODUCT_TYPE_LABELS[result.productType] ?? "일반 식품"}`);
   if (claims) lines.push(`- 강조 문구: ${claims}`);
   lines.push(`- 로스율: ${costs.loss}${extras.yieldWeight ? ` (완성량 ${extras.yieldWeight}g)` : ""}`);
@@ -150,7 +150,7 @@ export function buildCsvRow(response: OkResponse, extras: LogExtras, detailFile:
   const cells = [
     day,
     time,
-    response.request?.foodCategory || "",
+    [response.request?.foodCategory, response.request?.foodProduct].filter(Boolean).join(" / "),
     productName,
     PRODUCT_TYPE_LABELS[result.productType] ?? "일반 식품",
     ingredients,

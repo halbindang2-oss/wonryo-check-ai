@@ -1,0 +1,8 @@
+# Vercel CLI로 올릴 때 빼는 파일 (비밀 값과 내 컴퓨터에만 필요한 파일)
+.env
+.env.*
+node_modules
+.next
+.vercel
+supabase/.temp
+coverage

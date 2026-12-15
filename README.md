@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 원료체크 AI
 
-## Getting Started
+식품 원료와 배합 비율을 입력하면, 완성품을 시제품으로 만들기 전에 미리 점검해 주는 개인용 웹 앱입니다.
+식품회사 신제품 개발 담당자가 **세상에 없던 무당(無糖) 제품**을 더 빨리, 더 적은 시행착오로 개발하려고 만들었습니다.
 
-First, run the development server:
+- 목표: 반나절 걸리던 표시사항·법적 기준 점검을 **10분 이내**로, 출시 전 시제품 제작을 **10회 이상 → 5회 이하**로
+- 기획서: [PRD.md](PRD.md) · 구현 계획: [PLAN.md](PLAN.md)
+
+## 할 수 있는 일
+
+| 기능 | 내용 | 누가 판단하나 |
+|---|---|---|
+| 영양성분 계산과 무당·저당 판정 | 100g(음료는 100ml)당 영양성분을 계산하고, 당류 0.5g 미만이면 "무당", 5g 미만(음료 2.5g 미만)이면 "저당"으로 판정 | 프로그램 (기준표) |
+| 표시사항·법적 기준 점검 | 원재료명 표시 순서, 알레르기 유발물질, "무당·제로슈거" 같은 강조 문구 위반, 질병 관련 표현, 감미료 함유·열량 표시 안내를 근거 법령과 함께 표시 | 프로그램 (기준표) |
+| 원가 계산 | 원료별 1kg당 단가로 제품 1kg당 원가 계산 | 프로그램 |
+| 제형·맛 예측 | 예상 제형과 맛, 문제점(최대 3개), 확신도(상·중·하), 대체감미료로 생길 변화를 근거 원료와 함께 예측 | AI (OpenAI) |
+| 회원가입·로그인 | 허용된 이메일만 가입·로그인 가능 | Supabase Auth |
+
+숫자(영양·당류·원가)는 AI가 아니라 프로그램이 계산합니다. AI는 정답이 없는 제형·맛 예측만 맡습니다.
+
+## 화면
+
+1. **회원가입 / 로그인**: 허용된 이메일만 사용할 수 있습니다.
+2. **배합 입력**: 제품 형태(일반 식품·음료), 원료 이름·비율·단가, 포장에 쓸 강조 문구를 넣습니다. 비율 합계가 100%가 아니면 "남은 비율 채우기" 버튼으로 한 번에 맞출 수 있습니다.
+3. **점검 결과**: "한눈에 보기" 요약, 당류 판정, 원가, 영양성분표, AI 제형·맛 예측, 표시사항 점검을 한 화면에 보여 줍니다.
+
+## 기술 스택
+
+- [Next.js](https://nextjs.org) 16 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4
+- [Supabase](https://supabase.com) Auth: 회원가입·로그인 (배합 데이터는 서버에 저장하지 않음)
+- [OpenAI API](https://platform.openai.com): 제형·맛 예측 (서버에서만 호출)
+- [Vercel](https://vercel.com): 배포
+- Vitest: 핵심 계산 자동 테스트
+
+## 직접 실행하기
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm test        # 자동 테스트
+npm run lint    # 코드 검사
+npm run build   # 배포용 빌드
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+프로젝트 폴더에 `.env` 파일을 만들고 아래 값을 넣어야 합니다. (값은 절대 커밋하지 않습니다)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 이름 | 설명 |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 주소 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase 공개용(publishable) 키 |
+| `OPENAI_API_KEY` | OpenAI API 키 (서버에서만 사용) |
+| `ALLOWED_EMAILS` | 가입·로그인을 허용할 이메일 (쉼표로 구분). 비어 있으면 아무도 들어올 수 없음 |
+| `OPENAI_MODEL` | (선택) 사용할 AI 모델. 없으면 `gpt-5.4-mini` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 폴더 구성
 
-## Learn More
+```
+app/            화면(회원가입·로그인·입력·결과)과 서버 액션
+components/     화면 조각 (입력 양식, 결과, 표시사항, AI 예측)
+lib/            계산(calc), 표시사항 점검(labeling), AI 호출(openai.server), 로그인 확인
+data/           기준표: 원료 영양값, 무당·저당 기준, 알레르기·강조표시 규칙
+proxy.ts        요청마다 로그인 상태를 확인
+```
 
-To learn more about Next.js, take a look at the following resources:
+## 꼭 알아 둘 점
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **결과는 참고용입니다.** 최종 판단은 법규 원문과 시제품으로 사람이 합니다.
+- **원료 영양값은 "미검증 참고값"입니다.** 실제 제품 판정 전에 식약처 식품영양성분 DB나 원료 규격서 값으로 확인하세요.
+- 무당·저당 기준과 표시 규칙은 2026-12-15에 확인한 내용입니다. 법령은 바뀔 수 있습니다.
+- 배합 정보는 제형·맛 예측을 위해 OpenAI로 전송됩니다. 회사 기밀 배합은 회사 보안 규정을 확인한 뒤 사용하세요.

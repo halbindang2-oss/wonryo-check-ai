@@ -558,7 +558,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
 
       {/* 가운데: 원료 표 */}
       <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-        <div className="mb-3 grid grid-cols-[minmax(8rem,1fr)_5rem_5.5rem_4rem_7rem_2rem] gap-2 text-xs font-medium text-zinc-500">
+        <div className="mb-3 hidden gap-2 text-xs font-medium text-zinc-500 sm:grid sm:grid-cols-[minmax(8rem,1fr)_5rem_5.5rem_4rem_7rem_2rem]">
           <span>원료 이름</span>
           <span>중량 (g)</span>
           <span className="text-right">예상 당 (제품 {sugarUnit}당)</span>
@@ -583,14 +583,15 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
             const suggestions = needsManual ? suggestOfficial(row.name) : [];
             return (
               <div key={row.id} className="flex flex-col gap-2">
-                <div className="grid grid-cols-[minmax(8rem,1fr)_5rem_5.5rem_4rem_7rem_2rem] items-center gap-2">
+                {/* 핸드폰(좁은 화면): 1줄 원료 이름·중량·삭제, 2줄 예상 당·비율·단가. 넓은 화면: 한 줄 */}
+                <div className="grid grid-cols-6 items-center gap-2 sm:grid-cols-[minmax(8rem,1fr)_5rem_5.5rem_4rem_7rem_2rem]">
                   <input
                     aria-label="원료 이름"
                     list="ingredient-names"
                     value={row.name}
                     onChange={(e) => updateRow(row.id, { name: e.target.value })}
                     placeholder="예: 에리스리톨"
-                    className={inputClass}
+                    className={`${inputClass} order-1 col-span-3 sm:order-none sm:col-span-1`}
                   />
                   <input
                     aria-label="중량"
@@ -598,9 +599,10 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                     value={row.weight}
                     onChange={(e) => updateRow(row.id, { weight: e.target.value })}
                     placeholder="g"
-                    className={inputClass}
+                    className={`${inputClass} order-2 col-span-2 sm:order-none sm:col-span-1`}
                   />
-                  <span aria-label="예상 당" className="text-right text-sm">
+                  <span aria-label="예상 당" className="order-4 col-span-2 text-sm sm:order-none sm:col-span-1 sm:text-right">
+                    <span className="mr-1 text-xs text-zinc-400 sm:hidden">예상 당</span>
                     {!sugarById.has(row.id) ? (
                       <span className="text-zinc-300">-</span>
                     ) : sugarById.get(row.id) === null ? (
@@ -611,7 +613,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                       </span>
                     )}
                   </span>
-                  <span aria-label="비율" className="text-right text-sm text-zinc-600">
+                  <span aria-label="비율" className="order-5 col-span-1 text-right text-sm text-zinc-600 sm:order-none">
                     {ratioOf(row) === null ? <span className="text-zinc-300">-</span> : `${fmt(ratioOf(row) ?? 0)}%`}
                   </span>
                   <input
@@ -619,14 +621,14 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                     inputMode="numeric"
                     value={row.price}
                     onChange={(e) => updateRow(row.id, { price: e.target.value })}
-                    placeholder="모르면 비움"
-                    className={inputClass}
+                    placeholder="kg당 단가"
+                    className={`${inputClass} order-6 col-span-3 sm:order-none sm:col-span-1`}
                   />
                   <button
                     type="button"
                     onClick={() => removeRow(row.id)}
                     aria-label="이 줄 삭제"
-                    className="h-10 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-red-600"
+                    className="order-3 h-10 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-red-600 sm:order-none"
                   >
                     ✕
                   </button>

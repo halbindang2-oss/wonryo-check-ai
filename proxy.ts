@@ -70,5 +70,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // 이미지·정적 파일에는 실행하지 않는다.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|ttf)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|ttf)$).*)"],
 };

@@ -36,7 +36,7 @@ export function AuthForm({ mode, action }: Props) {
 
   return (
     <main className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-16">
-      <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm">
+      <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
         <p className="text-sm font-medium text-emerald-700">원료체크 AI</p>
         <h1 className="mt-1 text-2xl font-semibold text-zinc-900">{t.title}</h1>
 

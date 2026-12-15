@@ -27,6 +27,12 @@ describe("무당·저당 판정 경계값", () => {
     expect(judgeSugar(4.9, "food")).toBe("저당");
     expect(judgeSugar(5, "food")).toBe("기준 미충족");
   });
+
+  it("건강식품은 일반 식품과 같은 100g 기준으로 판정한다", () => {
+    expect(judgeSugar(4.9, "health")).toBe("저당");
+    expect(judgeSugar(5, "health")).toBe("기준 미충족");
+    expect(analyze([{ name: "도라지", ratio: 100, pricePerKg: null }], "health").sugar.unit).toBe("100g");
+  });
   it("음료: 2.4g 저당, 2.5g 기준 미충족", () => {
     expect(judgeSugar(2.4, "beverage")).toBe("저당");
     expect(judgeSugar(2.5, "beverage")).toBe("기준 미충족");

@@ -9,7 +9,22 @@ import {
   type Nutrients,
 } from "@/lib/ingredients";
 
-export type ProductType = "food" | "beverage";
+/**
+ * 제품 형태. 건강식품은 식약처가 기능성을 인정한 "건강기능식품"이 아니면 법적으로 일반식품이라,
+ * 무당·저당 판정은 일반 식품과 같은 100g 기준을 쓴다.
+ */
+export type ProductType = "food" | "health" | "beverage";
+
+export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
+  food: "일반 식품",
+  health: "건강식품",
+  beverage: "음료",
+};
+
+/** 당류 기준을 고를 때 쓰는 구분 (건강식품은 일반 식품 기준) */
+function sugarBasis(productType: ProductType): "food" | "beverage" {
+  return productType === "beverage" ? "beverage" : "food";
+}
 
 /** 입력 화면 한 줄 */
 export type RowInput = {
@@ -79,7 +94,7 @@ export function checkRatios(rows: Pick<RowInput, "ratio">[]): RatioCheck {
  */
 export function judgeSugar(sugarPer100: number, productType: ProductType): SugarLabel {
   if (sugarPer100 < rules.sugar.sugarFreeBelow) return "무당";
-  if (sugarPer100 < rules.sugar.lowSugarBelow[productType]) return "저당";
+  if (sugarPer100 < rules.sugar.lowSugarBelow[sugarBasis(productType)]) return "저당";
   return "기준 미충족";
 }
 
@@ -145,7 +160,7 @@ export function analyze(rows: RowInput[], productType: ProductType): AnalysisRes
     };
   } else {
     const label = judgeSugar(nutrition.sugars, productType);
-    const limit = rules.sugar.lowSugarBelow[productType];
+    const limit = rules.sugar.lowSugarBelow[sugarBasis(productType)];
     const reason =
       label === "무당"
         ? `당류가 ${unit}당 ${rules.sugar.sugarFreeBelow}g 미만이에요.`

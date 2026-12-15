@@ -36,7 +36,8 @@ function toNumberOrNull(value: unknown): number | null {
 /** 브라우저에서 온 값은 믿지 않고 형태를 다시 맞춘다. */
 function sanitize(request: AnalyzeRequest): AnalyzeRequest | null {
   if (!request || !Array.isArray(request.rows)) return null;
-  const productType: ProductType = request.productType === "beverage" ? "beverage" : "food";
+  const productType: ProductType =
+    request.productType === "beverage" || request.productType === "health" ? request.productType : "food";
   const rows: RowInput[] = request.rows.slice(0, MAX_ROWS).map((row) => {
     const manual: RowInput["manual"] = {};
     for (const key of NUTRIENT_KEYS) manual[key] = toNumberOrNull(row?.manual?.[key]);

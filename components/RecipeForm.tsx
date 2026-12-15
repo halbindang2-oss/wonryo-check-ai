@@ -159,6 +159,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
             {(
               [
                 ["food", "일반 식품 (100g 기준)"],
+                ["health", "건강식품 (100g 기준)"],
                 ["beverage", "음료 (100ml 기준)"],
               ] as const
             ).map(([value, label]) => (
@@ -182,6 +183,11 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
               </label>
             ))}
           </div>
+          {draft.productType === "health" && (
+            <p className="mt-1 text-xs text-zinc-500">
+              식약처 인정을 받은 건강기능식품이 아니면 법적으로 일반식품이라, 일반 식품 기준으로 점검해요.
+            </p>
+          )}
         </fieldset>
         <label className="flex flex-col gap-1 text-sm text-zinc-700 sm:col-span-2">
           <span>

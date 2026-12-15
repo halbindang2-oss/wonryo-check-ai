@@ -23,6 +23,18 @@ describe("알레르기 대조", () => {
   });
 });
 
+describe("건강식품 안내", () => {
+  const healthFood = analyze([{ name: "홍삼", ratio: 100, pricePerKg: null }], "health");
+  it("건강식품을 고르면 건강기능식품 오인 주의 안내가 나온다", () => {
+    const result = checkLabeling(healthFood, "");
+    expect(result.checks.some((c) => c.title.includes("건강기능식품으로 오해"))).toBe(true);
+  });
+  it("기능성으로 보일 수 있는 문구는 확인 필요로 표시한다", () => {
+    const result = checkLabeling(healthFood, "면역력 강화");
+    expect(result.checks.some((c) => c.level === "확인 필요" && c.title.includes("기능성"))).toBe(true);
+  });
+});
+
 describe("표시사항 점검", () => {
   const sugarFreeDrink = analyze(
     [

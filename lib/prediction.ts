@@ -1,6 +1,6 @@
 // AI 제형·맛 예측의 규칙, 응답 형식, 결과 검사 (PLAN 작업 7, PRD must 1)
 // 이 파일은 AI를 직접 부르지 않는다. AI 호출은 lib/openai.server.ts에서 서버에서만 한다.
-import type { AnalysisResult } from "@/lib/calc";
+import { PRODUCT_TYPE_LABELS, type AnalysisResult } from "@/lib/calc";
 
 export type Confidence = "상" | "중" | "하";
 export type Severity = "높음" | "중간" | "낮음";
@@ -85,7 +85,10 @@ export const PREDICTION_SCHEMA = {
 
 /** AI에게 보낼 배합 설명. 계산된 숫자는 참고로만 주고 다시 계산하지 말라고 한다. */
 export function buildUserPrompt(productName: string, analysis: AnalysisResult): string {
-  const kind = analysis.productType === "beverage" ? "음료" : "일반 식품";
+  const kind =
+    analysis.productType === "health"
+      ? "건강식품(건강기능식품 인정은 받지 않은 일반식품)"
+      : PRODUCT_TYPE_LABELS[analysis.productType];
   const rows = analysis.rows
     .map((r) => `- ${r.name}: ${r.ratio}%${r.isSweetener ? " (대체감미료)" : ""}`)
     .join("\n");

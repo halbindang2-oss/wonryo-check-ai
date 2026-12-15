@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import type { AnalyzeResponse } from "@/app/check/actions";
 import { LabelingView } from "@/components/LabelingView";
 import { PredictionPanel } from "@/components/PredictionPanel";
-import type { SugarLabel } from "@/lib/calc";
+import { PRODUCT_TYPE_LABELS, type SugarLabel } from "@/lib/calc";
 import { INGREDIENT_SOURCE, NUTRIENT_KEYS, NUTRIENT_LABELS } from "@/lib/ingredients";
 import { readSession, RESULT_KEY } from "@/lib/session-store";
 
@@ -135,7 +135,7 @@ export function ResultView() {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-zinc-500">
-        {productName} · {result.productType === "beverage" ? "음료" : "일반 식품"} · 원료{" "}
+        {productName} · {PRODUCT_TYPE_LABELS[result.productType] ?? "일반 식품"} · 원료{" "}
         {result.rows.length}개 · 비율 합계 {result.ratioSum}%
       </p>
 

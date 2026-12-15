@@ -155,6 +155,26 @@ export function checkLabeling(analysis: AnalysisResult, claimText: string): Labe
     });
   }
 
+  // 건강식품: 건강기능식품 인정을 받지 않았다면 법적으로 일반식품이다.
+  if (analysis.productType === "health") {
+    checks.push({
+      level: "안내",
+      title: "건강식품은 건강기능식품으로 오해받지 않게 표시해야 해요",
+      detail:
+        '식약처 인정을 받은 건강기능식품이 아니면 "건강기능식품"이라는 말, 인정 마크, 기능성 효과 표현을 쓸 수 없어요. 인정을 받을 계획이라면 기능성 원료와 표시 기준을 따로 확인하세요.',
+      basis: b.healthFood,
+    });
+  }
+  const functionalWords = containsAny(claimText, rules.claims.healthFunctional);
+  if (functionalWords.length > 0) {
+    checks.push({
+      level: "확인 필요",
+      title: "기능성으로 보일 수 있는 표현이 있어요",
+      detail: `"${functionalWords.join('", "')}" 같은 표현은 기능성 표시로 볼 수 있어요. 건강기능식품 인정이나 일반식품 기능성 표시 요건(인정된 기능성 원료 사용, "본 제품은 건강기능식품이 아닙니다" 같은 문구 등)을 갖췄는지 확인하세요.`,
+      basis: b.functionalClaim,
+    });
+  }
+
   const unknownRows = analysis.rows.filter((row) => row.source !== "기준표").map((r) => r.name);
   if (unknownRows.length > 0) {
     checks.push({

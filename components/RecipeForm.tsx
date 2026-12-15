@@ -86,6 +86,22 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
     Math.round(filledRows.reduce((acc, r) => acc + (toNumber(r.ratio) ?? 0), 0) * 100) / 100;
   const sumOk = Math.abs(ratioSum - 100) <= 0.5;
 
+  // 합계가 100%가 아닐 때, 모자라거나 넘치는 만큼을 한 원료에 더하거나 빼서 맞춘다.
+  // 맞출 원료: 정제수·물이 있으면 그것, 없으면 가장 많이 넣은 원료 (보통 맛에 영향이 가장 적다)
+  const balanceRow = (() => {
+    const named = filledRows.filter((r) => r.name.trim() && toNumber(r.ratio) !== null);
+    if (named.length === 0) return null;
+    const water = named.find((r) => r.name.trim() === "물" || findIngredient(r.name)?.name === "정제수");
+    return water ?? named.reduce((a, b) => ((toNumber(b.ratio) ?? 0) > (toNumber(a.ratio) ?? 0) ? b : a));
+  })();
+  const gap = Math.round((100 - ratioSum) * 100) / 100;
+  const balancedRatio = balanceRow ? Math.round(((toNumber(balanceRow.ratio) ?? 0) + gap) * 100) / 100 : 0;
+  const canBalance = ratioSum !== 100 && gap !== 0 && balanceRow !== null && balancedRatio > 0;
+  const fillRemainder = () => {
+    if (!canBalance || !balanceRow) return;
+    updateRow(balanceRow.id, { ratio: String(balancedRatio) });
+  };
+
   const submit = () => {
     setError(null);
     const rows: RowInput[] = filledRows.map((r) => {
@@ -283,10 +299,24 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
 
       {/* 아래: 비율 합계와 점검 버튼 */}
       <section className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className={`text-sm ${sumOk ? "text-emerald-700" : "text-zinc-600"}`}>
-          비율 합계: <strong className="text-lg">{ratioSum}%</strong>{" "}
-          {sumOk ? "· 100%예요" : "· 100%(±0.5%)가 되어야 점검할 수 있어요"}
-        </p>
+        <div className="flex flex-col items-start gap-2">
+          <p className={`text-sm ${sumOk ? "text-emerald-700" : "text-zinc-600"}`}>
+            비율 합계: <strong className="text-lg">{ratioSum}%</strong>{" "}
+            {sumOk ? "· 100%예요" : "· 100%(±0.5%)가 되어야 점검할 수 있어요"}
+          </p>
+          {canBalance && balanceRow && (
+            <button
+              type="button"
+              onClick={fillRemainder}
+              className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-100"
+            >
+              {gap > 0
+                ? `남은 ${gap}%를 ${balanceRow.name.trim()}에 채우기`
+                : `넘친 ${-gap}%를 ${balanceRow.name.trim()}에서 빼기`}{" "}
+              ({balanceRow.ratio}% → {balancedRatio}%)
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={submit}

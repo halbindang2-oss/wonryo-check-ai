@@ -1,0 +1,52 @@
+// 연구일지 내용 만들기 점검
+import { describe, expect, it } from "vitest";
+import { analyze } from "@/lib/calc";
+import { checkLabeling } from "@/lib/labeling";
+import { buildCsvRow, buildLogMarkdown, CSV_HEADER, safeFileName } from "@/lib/research-log";
+
+function makeResponse() {
+  const rows = [
+    { name: "정제수", ratio: 97.7, pricePerKg: 0 },
+    { name: "잔탄검", ratio: 0.3, pricePerKg: 15000 },
+    { name: "사과농축액", ratio: 2, pricePerKg: null },
+  ];
+  const result = analyze(rows, "health");
+  return {
+    ok: true as const,
+    productName: "무당 사과, 음료 \"1차\"",
+    claims: "무당",
+    result,
+    labeling: checkLabeling(result, "무당"),
+    request: { productName: "무당 사과", productType: "health" as const, claims: "무당", rows },
+  };
+}
+
+describe("연구일지", () => {
+  it("상세 기록에 중량·당 기여·원가(최소)·예측 없음이 들어간다", () => {
+    const text = buildLogMarkdown(
+      makeResponse(),
+      { weights: { 정제수: 977, 잔탄검: 3, 사과농축액: 20 }, unitWeight: 250, prediction: null, memo: "1차 시제품" },
+      new Date(2026, 11, 15, 9, 5),
+    );
+    expect(text).toContain("기록 일시: 2026-12-15 09:05");
+    expect(text).toContain("| 사과농축액 | 20 | 2 |");
+    expect(text).toContain("전체 중량: 1000 g");
+    expect(text).toContain("1kg당 최소 45원");
+    expect(text).toContain("1개당 최소 11원 (1개 250g)");
+    expect(text).toContain("메모: 1차 시제품");
+    expect(text).toContain("AI 예측이 아직 없었어요");
+  });
+
+  it("목록 CSV 한 줄은 머리줄과 칸 수가 같고, 쉼표·따옴표를 감싼다", () => {
+    const row = buildCsvRow(makeResponse(), { weights: { 정제수: 977, 잔탄검: 3, 사과농축액: 20 } }, "a.md", new Date(2026, 11, 15));
+    expect(row).toContain('"무당 사과, 음료 ""1차"""');
+    // 따옴표 안 쉼표를 빼고 세면 칸 수가 맞아야 한다.
+    const cells = row.match(/("([^"]|"")*"|[^,]*)(,|$)/g)!.filter((c) => c !== "");
+    expect(cells.length).toBe(CSV_HEADER.length);
+  });
+
+  it("파일 이름에 쓸 수 없는 글자를 바꾼다", () => {
+    expect(safeFileName('a/b:c*?"d')).toBe("a_b_c_d");
+    expect(safeFileName("   ")).toBe("이름없음");
+  });
+});

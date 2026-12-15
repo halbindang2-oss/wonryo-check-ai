@@ -1,9 +1,12 @@
 // 입력 중인 배합과 마지막 점검 결과를 브라우저 탭 안에만 잠시 보관한다.
-// PRD 범위상 배합 저장 기능은 만들지 않으므로 서버에는 저장하지 않고, 탭을 닫으면 사라진다.
+// 서버에는 저장하지 않고, 탭을 닫으면 사라진다. 남겨 둘 배합은 결과 화면의 "배합" 버튼으로 연구일지 폴더에 기록한다.
 
 export const DRAFT_KEY = "wonryo:draft";
 export const RESULT_KEY = "wonryo:lastResult";
 export const PREDICTION_KEY = "wonryo:lastPrediction";
+/** 마지막 점검 때 넣은 원료별 중량(g)과 제품 1개 중량 (연구일지에 쓴다) */
+export const WEIGHTS_KEY = "wonryo:lastWeights";
+export type SavedWeights = { weights: Record<string, number>; unitWeight: number | null };
 
 export function readSession(key: string): string | null {
   if (typeof window === "undefined") return null;

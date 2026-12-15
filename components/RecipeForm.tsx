@@ -12,7 +12,14 @@ import {
   NUTRIENT_LABELS,
   type NutrientKey,
 } from "@/lib/ingredients";
-import { DRAFT_KEY, readSession, RESULT_KEY, writeSession } from "@/lib/session-store";
+import {
+  DRAFT_KEY,
+  readSession,
+  RESULT_KEY,
+  type SavedWeights,
+  WEIGHTS_KEY,
+  writeSession,
+} from "@/lib/session-store";
 // 공식 원물 전체 목록의 이름만 (영양값은 서버에서 계산)
 import OFFICIAL_NAMES from "@/data/nutrition-names.json";
 
@@ -214,6 +221,14 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
         return;
       }
       writeSession(RESULT_KEY, response);
+      // 연구일지에 실제 중량을 남기려고 원료별 중량도 함께 둔다.
+      const weights: SavedWeights = {
+        weights: Object.fromEntries(
+          response.result.rows.map((row, i) => [row.name, toNumber(filledRows[i]?.weight ?? "") ?? 0]),
+        ),
+        unitWeight: toNumber(draft.unitWeight ?? ""),
+      };
+      writeSession(WEIGHTS_KEY, weights);
       router.push("/result");
     });
   };

@@ -1,0 +1,129 @@
+"use client";
+// 결과 화면의 "배합" 버튼: 이 배합으로 만들기로 하면 연구일지 폴더에 기록한다.
+import { useEffect, useState } from "react";
+import type { AnalyzeResponse, PredictResponse } from "@/app/check/actions";
+import { buildCsvRow, buildLogMarkdown, CSV_HEADER, safeFileName, stamp } from "@/lib/research-log";
+import {
+  canUseFolder,
+  downloadText,
+  LOG_FOLDER,
+  LOG_INDEX_FILE,
+  rememberedFolderName,
+  saveToLogFolder,
+} from "@/lib/research-folder";
+import { PREDICTION_KEY, readSession, type SavedWeights, WEIGHTS_KEY } from "@/lib/session-store";
+
+type OkResponse = Extract<AnalyzeResponse, { ok: true }>;
+
+function readJson<T>(key: string): T | null {
+  try {
+    const raw = readSession(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function SaveLogButton({ response }: { response: OkResponse }) {
+  const [memo, setMemo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [folder, setFolder] = useState<string | null>(null);
+  const [folderSupported, setFolderSupported] = useState(true);
+
+  useEffect(() => {
+    // 화면이 뜬 뒤에 브라우저 기능과 기억해 둔 폴더를 확인한다.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값을 한 번 읽는다
+    setFolderSupported(canUseFolder());
+    rememberedFolderName().then(setFolder);
+  }, []);
+
+  const save = async (pick: boolean) => {
+    setBusy(true);
+    setMessage(null);
+    const now = new Date();
+    const saved = readJson<SavedWeights>(WEIGHTS_KEY);
+    const cached = readJson<{ outcome: PredictResponse }>(PREDICTION_KEY);
+    const prediction = cached?.outcome.ok ? cached.outcome.prediction : null;
+    const extras = { weights: saved?.weights, unitWeight: saved?.unitWeight ?? null, prediction, memo };
+    const { day, fileTime } = stamp(now);
+    const detailName = `${day}_${fileTime}_${safeFileName(response.productName)}.md`;
+    const detailText = buildLogMarkdown(response, extras, now);
+    try {
+      if (!canUseFolder()) {
+        downloadText(detailName, detailText);
+        setMessage({ tone: "ok", text: `이 브라우저는 폴더에 바로 쓸 수 없어 파일(${detailName})로 내려받았어요. ${LOG_FOLDER} 폴더로 옮겨 주세요.` });
+        return;
+      }
+      const result = await saveToLogFolder({
+        detailName,
+        detailText,
+        csvHeader: CSV_HEADER.join(","),
+        csvRow: buildCsvRow(response, extras, detailName, now),
+        pick,
+      });
+      setFolder(result.folder);
+      setMessage({ tone: "ok", text: `${result.folder} 폴더에 기록했어요: ${detailName} · ${LOG_INDEX_FILE}에 한 줄 추가` });
+      setMemo("");
+    } catch (e) {
+      // 폴더 고르기 창에서 취소한 경우
+      if (e instanceof DOMException && e.name === "AbortError") {
+        setMessage({ tone: "error", text: "폴더를 고르지 않아 기록하지 않았어요." });
+      } else {
+        setMessage({ tone: "error", text: `기록하지 못했어요. 폴더 권한을 확인하고 다시 눌러 주세요. (${e instanceof Error ? e.message : "알 수 없는 오류"})` });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const predictionReady = Boolean(readJson<{ outcome: PredictResponse }>(PREDICTION_KEY)?.outcome.ok);
+
+  return (
+    <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex-1">
+          <h2 className="font-semibold text-emerald-900">이 배합으로 만들기 · 연구일지 기록</h2>
+          <p className="mt-1 text-sm text-emerald-800">
+            &quot;배합&quot;을 누르면 배합·당류·원가·표시사항·AI 예측을{" "}
+            <strong>{folder ? `${folder} 폴더` : `${LOG_FOLDER} 폴더`}</strong>에 기록해요.
+            {!folder && folderSupported && " 처음 한 번은 연구일지 폴더를 둘 곳을 골라 주세요."}
+          </p>
+          <input
+            aria-label="연구일지 메모"
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            placeholder="메모 (선택) 예: 1차 시제품, 단맛 보강 필요"
+            className="mt-3 w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-emerald-600"
+          />
+          {!predictionReady && (
+            <p className="mt-1 text-xs text-zinc-500">AI 예측이 아직 없으면 예측 칸은 &quot;없음&quot;으로 기록돼요.</p>
+          )}
+        </div>
+        <div className="flex flex-col items-stretch gap-1">
+          <button
+            type="button"
+            onClick={() => save(false)}
+            disabled={busy}
+            className="rounded-lg bg-emerald-700 px-8 py-3 text-base font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+          >
+            {busy ? "기록 중…" : "배합"}
+          </button>
+          {folder && folderSupported && (
+            <button type="button" onClick={() => save(true)} disabled={busy} className="text-xs text-emerald-800 underline">
+              다른 폴더에 기록
+            </button>
+          )}
+        </div>
+      </div>
+      {message && (
+        <p className={`mt-3 text-sm ${message.tone === "ok" ? "text-emerald-800" : "text-red-700"}`}>{message.text}</p>
+      )}
+      {!folderSupported && (
+        <p className="mt-2 text-xs text-zinc-500">
+          폴더에 바로 기록하려면 크롬이나 엣지 브라우저를 써 주세요. 지금 브라우저에서는 파일로 내려받아요.
+        </p>
+      )}
+    </section>
+  );
+}

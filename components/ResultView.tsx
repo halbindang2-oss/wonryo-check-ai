@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import type { AnalyzeResponse } from "@/app/check/actions";
 import { LabelingView } from "@/components/LabelingView";
 import { PredictionPanel } from "@/components/PredictionPanel";
+import { SaveLogButton } from "@/components/SaveLogButton";
 import type { SugarLabel } from "@/lib/calc";
 import { PRODUCT_TYPE_LABELS } from "@/lib/product-type";
 import { INGREDIENT_SOURCE, NUTRIENT_KEYS, NUTRIENT_LABELS } from "@/lib/ingredients";
@@ -57,7 +58,7 @@ function SummaryBar({ response }: { response: OkResponse }) {
     {
       label: "확인 필요",
       value: labeling ? `${toCheck}건` : "-",
-      tone: toCheck > 0 ? "text-amber-700" : "text-zinc-800",
+      tone: toCheck > 0 ? "text-blue-700" : "text-zinc-800",
       href: "#labeling",
     },
     {
@@ -291,6 +292,9 @@ export function ResultView() {
       >
         ← 배합 수정하기
       </Link>
+
+      {/* 맨 아래: 이 배합으로 만들기로 하면 연구일지에 기록 */}
+      <SaveLogButton response={response} />
     </div>
   );
 }

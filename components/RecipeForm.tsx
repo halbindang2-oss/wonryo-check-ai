@@ -423,6 +423,13 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
   const finishedPerKg = keep > 0 ? costPerKg / keep : costPerKg;
   const unitWeight = toNumber(draft.unitWeight ?? "");
   const unitCost = unitWeight !== null && unitWeight > 0 && totalWeight > 0 ? (finishedPerKg * unitWeight) / 1000 : null;
+  // 만들어질 개수 = 완성량 ÷ 제품 1개 중량 (완성량 = 실측값, 없으면 투입 중량 × (1 − 로스율)). 끝수는 버린다.
+  const finishedWeight = yieldOk ? (yieldWeight ?? 0) : totalWeight * keep;
+  const unitCount =
+    unitWeight !== null && unitWeight > 0 && finishedWeight > 0 ? Math.floor(finishedWeight / unitWeight + 1e-9) : null;
+  const lossLabel = lossSource === "완성량" ? "실측 완성량" : lossSource === "예상" ? "예상 로스율" : lossSource === "직접 입력" ? "직접 넣은 로스율" : "";
+  // 예상 로스율인데 분류 못 한 원료가 있으면 실제 완성량은 더 적을 수 있다.
+  const estimatePartialPrefix = lossSource === "예상" && estimate?.partial ? "최대 " : "";
   const setLossRate = (value: string) => {
     update({ ...draft, lossRate: value });
     writeSavedLoss(draft.foodCategory ?? "", value, draft.foodProduct ?? "");
@@ -784,13 +791,24 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                 </label>
                 <p className="text-lg font-semibold text-zinc-900">
                   {!anyPrice ? (
-                    <span className="text-sm font-normal text-amber-700">계산 보류</span>
+                    <span className="text-sm font-normal text-amber-700">원가 계산 보류</span>
                   ) : unitCost === null ? (
                     <span className="text-sm font-normal text-zinc-400">1개 중량을 넣으면 나와요</span>
                   ) : (
                     `${costPrefix}${won(unitCost)}`
                   )}
                 </p>
+                {/* 로스율로 줄어든 완성량 기준으로 몇 개가 만들어지는지 */}
+                {unitCount !== null && (
+                  <div className="mt-1 rounded-md bg-white px-2 py-1">
+                    <p className="text-sm font-semibold text-emerald-800">약 {unitCount.toLocaleString("ko-KR")}개 생산</p>
+                    <p className="text-xs text-zinc-500">
+                      완성량 {estimatePartialPrefix}
+                      {fmt(finishedWeight, 0)}g ÷ {fmt(unitWeight ?? 0)}g
+                    </p>
+                    <p className="text-xs text-zinc-400">{lossPct === null ? "로스율 없이 투입 기준" : `${lossLabel} 기준`}</p>
+                  </div>
+                )}
               </div>
             </div>
             {!anyPrice && (

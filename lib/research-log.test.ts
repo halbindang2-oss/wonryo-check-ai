@@ -55,6 +55,16 @@ describe("연구일지", () => {
     expect(text).toContain("로스율: 25% (완성량 750g)");
     expect(text).toContain("최소 60원 (로스 반영, 투입 기준 45원)");
     expect(text).toContain("1개당 최소 15원 (1개 250g)");
+    // 완성량 750g ÷ 1개 250g = 3개
+    expect(text).toContain("생산 개수: 약 3개 (완성량 750g ÷ 1개 250g)");
+  });
+
+  it("단가가 없어도 로스율로 생산 개수를 적는다", () => {
+    const res = makeResponse();
+    res.result.cost.missingPrice = res.result.rows.map((r) => r.name);
+    const text = buildLogMarkdown(res, { weights: { 정제수: 977, 잔탄검: 3, 사과농축액: 20 }, unitWeight: 300, lossRate: 26, lossSource: "예상" }, new Date(2026, 11, 15));
+    // 1000g × (1 − 0.26) = 740g ÷ 300g = 2.47 → 2개
+    expect(text).toContain("생산 개수: 약 2개 (완성량 740g ÷ 1개 300g)");
   });
 
   it("로스율이 규칙표 예상값이면 '예상'이라고 적는다", () => {

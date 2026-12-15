@@ -52,7 +52,15 @@ export function costText(response: OkResponse, extras: LogExtras) {
   const source =
     extras.lossSource === "예상" ? " (예상, 원료 규칙표)" : extras.lossSource === "완성량" ? " (실측)" : extras.lossSource === "직접 입력" ? " (직접 입력)" : "";
   const lossText = loss === null ? "미입력" : `${extras.lossSource === "예상" && extras.lossPartial ? "최소 " : ""}${r(loss, 1)}%${source}`;
-  if (cost.missingPrice.length === rows.length) return { perKg: "계산 보류 (단가 없음)", perUnit: "계산 보류", loss: lossText };
+  // 만들어질 개수 = 완성량 ÷ 1개 중량 (완성량 = 실측값, 없으면 투입 중량 × (1 − 로스율)). 끝수는 버린다.
+  const totalWeight = extras.weights ? Object.values(extras.weights).reduce((a, b) => a + b, 0) : 0;
+  const finished = extras.yieldWeight && extras.yieldWeight > 0 ? extras.yieldWeight : totalWeight * (1 - (loss ?? 0) / 100);
+  const count = extras.unitWeight && extras.unitWeight > 0 && finished > 0 ? Math.floor(finished / extras.unitWeight + 1e-9) : null;
+  const units =
+    count === null
+      ? "1개 중량 미입력"
+      : `약 ${count.toLocaleString("ko-KR")}개 (완성량 ${Math.round(finished)}g ÷ 1개 ${extras.unitWeight}g${loss === null ? ", 로스율 없이 투입 기준" : ""})`;
+  if (cost.missingPrice.length === rows.length) return { perKg: "계산 보류 (단가 없음)", perUnit: "계산 보류", loss: lossText, units };
   const prefix = cost.missingPrice.length > 0 ? "최소 " : "";
   // 완성품 원가 = 투입 원가 ÷ (1 − 로스율)
   const finishedPerKg = loss === null ? cost.perKg : cost.perKg / (1 - loss / 100);
@@ -61,7 +69,7 @@ export function costText(response: OkResponse, extras: LogExtras) {
       ? `${prefix}${won((finishedPerKg * extras.unitWeight) / 1000)} (1개 ${extras.unitWeight}g)`
       : "1개 중량 미입력";
   const perKg = loss === null ? `${prefix}${won(cost.perKg)}` : `${prefix}${won(finishedPerKg)} (로스 반영, 투입 기준 ${won(cost.perKg)})`;
-  return { perKg, perUnit, loss: lossText };
+  return { perKg, perUnit, loss: lossText, units };
 }
 
 /** 연구일지 한 건 (사람이 읽는 글, 마크다운) */
@@ -80,6 +88,7 @@ export function buildLogMarkdown(response: OkResponse, extras: LogExtras, date =
   lines.push(`- 로스율: ${costs.loss}${extras.yieldWeight ? ` (완성량 ${extras.yieldWeight}g)` : ""}`);
   lines.push(`- 당류 판정: **${result.sugar.label}** (당류 ${result.sugar.label === "판정 보류" ? "최소 " : ""}${r(result.sugar.value, 2)}g / ${unit})`);
   lines.push(`- 원가: 1kg당 ${costs.perKg} · 1개당 ${costs.perUnit}`);
+  lines.push(`- 생산 개수: ${costs.units}`);
   if (extras.memo?.trim()) lines.push(`- 메모: ${extras.memo.trim()}`);
   lines.push("");
 
@@ -165,7 +174,7 @@ export function buildCsvRow(response: OkResponse, extras: LogExtras, detailFile:
     result.sugar.unit,
     costs.perKg,
     costs.loss,
-    costs.perUnit,
+    `${costs.perUnit} · 생산 ${costs.units}`,
     String(labeling?.checks.filter((c) => c.level === "경고").length ?? 0),
     String(labeling?.checks.filter((c) => c.level === "확인 필요").length ?? 0),
     labeling?.allergens.filter((a) => a.effective === "현행").map((a) => a.name).join(", ") || "없음",

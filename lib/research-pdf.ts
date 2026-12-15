@@ -278,6 +278,7 @@ export async function buildLogPdf(response: OkResponse, extras: LogExtras, fonts
     [{ text: "로스율", bold: true }, `${costs.loss}${extras.yieldWeight ? ` (완성량 ${extras.yieldWeight}g)` : ""}`],
     [{ text: "원가 (1kg당)", bold: true }, costs.perKg],
     [{ text: "원가 (1개당)", bold: true }, costs.perUnit],
+    [{ text: "생산 개수", bold: true }, { text: costs.units, bold: true, color: COLOR.green }],
   );
   if (extras.memo?.trim()) summary.push([{ text: "메모", bold: true }, extras.memo.trim()]);
   w.table([0.22, 0.78], summary, { size: 10 });

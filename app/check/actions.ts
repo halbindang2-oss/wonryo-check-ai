@@ -4,15 +4,24 @@
 import { requireAllowedUser } from "@/lib/auth";
 import { analyze, checkRatios, type AnalysisResult, type ProductType, type RowInput } from "@/lib/calc";
 import { NUTRIENT_KEYS } from "@/lib/ingredients";
+import { checkLabeling, type LabelingResult } from "@/lib/labeling";
 
 export type AnalyzeRequest = {
   productName: string;
   productType: ProductType;
+  /** 포장에 쓸 강조 문구 (선택, 예: "무당, 제로슈거") */
+  claims: string;
   rows: RowInput[];
 };
 
 export type AnalyzeResponse =
-  | { ok: true; productName: string; result: AnalysisResult }
+  | {
+      ok: true;
+      productName: string;
+      claims: string;
+      result: AnalysisResult;
+      labeling: LabelingResult;
+    }
   | { ok: false; error: string };
 
 const MAX_ROWS = 50;
@@ -35,7 +44,12 @@ function sanitize(request: AnalyzeRequest): AnalyzeRequest | null {
       manual,
     };
   });
-  return { productName: String(request.productName ?? "").trim().slice(0, 100), productType, rows };
+  return {
+    productName: String(request.productName ?? "").trim().slice(0, 100),
+    productType,
+    claims: String(request.claims ?? "").trim().slice(0, 300),
+    rows,
+  };
 }
 
 export async function analyzeRecipe(request: AnalyzeRequest): Promise<AnalyzeResponse> {
@@ -54,9 +68,12 @@ export async function analyzeRecipe(request: AnalyzeRequest): Promise<AnalyzeRes
     return { ok: false, error: ratio.message };
   }
 
+  const result = analyze(input.rows, input.productType);
   return {
     ok: true,
     productName: input.productName || "이름 없는 제품",
-    result: analyze(input.rows, input.productType),
+    claims: input.claims,
+    result,
+    labeling: checkLabeling(result, input.claims),
   };
 }

@@ -22,11 +22,12 @@ type RowDraft = {
   manual: Partial<Record<NutrientKey, string>>;
 };
 
-type Draft = { productName: string; productType: ProductType; rows: RowDraft[] };
+type Draft = { productName: string; productType: ProductType; claims?: string; rows: RowDraft[] };
 
 const EMPTY_DRAFT: Draft = {
   productName: "",
   productType: "food",
+  claims: "",
   rows: [
     { id: 1, name: "", ratio: "", price: "", manual: {} },
     { id: 2, name: "", ratio: "", price: "", manual: {} },
@@ -101,6 +102,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
       const response = await analyzeRecipe({
         productName: draft.productName,
         productType: draft.productType,
+        claims: draft.claims ?? "",
         rows,
       });
       if (!response.ok) {
@@ -158,6 +160,20 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
             ))}
           </div>
         </fieldset>
+        <label className="flex flex-col gap-1 text-sm text-zinc-700 sm:col-span-2">
+          <span>
+            포장에 쓸 강조 문구 <span className="text-zinc-400">(선택)</span>
+          </span>
+          <input
+            value={draft.claims ?? ""}
+            onChange={(e) => update({ ...draft, claims: e.target.value })}
+            placeholder="예: 무당, 제로슈거, 단백질 10g"
+            className={inputClass}
+          />
+          <span className="text-xs text-zinc-400">
+            무당·저당·무가당 같은 표시나 질병 관련 표현을 쓸 수 있는지 점검해요.
+          </span>
+        </label>
       </section>
 
       {/* 가운데: 원료 표 */}

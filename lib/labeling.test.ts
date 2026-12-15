@@ -1,0 +1,72 @@
+// 표시사항 점검의 핵심 동작을 확인하는 가벼운 테스트
+import { describe, expect, it } from "vitest";
+import { analyze } from "@/lib/calc";
+import { checkLabeling, matchAllergens } from "@/lib/labeling";
+
+describe("알레르기 대조", () => {
+  it("원료 이름으로 알레르기 유발물질을 찾는다", () => {
+    expect(matchAllergens("탈지분유")).toEqual(["우유"]);
+    expect(matchAllergens("분리대두단백")).toEqual(["대두"]);
+    expect(matchAllergens("전란")).toEqual(["알류(가금류)"]);
+  });
+  it("비슷한 낱말은 잘못 잡지 않는다", () => {
+    expect(matchAllergens("코코넛밀크")).toEqual([]);
+    expect(matchAllergens("밀크초콜릿향")).not.toContain("밀");
+    expect(matchAllergens("메밀가루")).toEqual(["메밀"]);
+  });
+  it("2028년 시행 예정 항목도 찾는다", () => {
+    expect(matchAllergens("아몬드")).toEqual(["아몬드"]);
+  });
+});
+
+describe("표시사항 점검", () => {
+  const sugarFreeDrink = analyze(
+    [
+      { name: "정제수", ratio: 85, pricePerKg: 0 },
+      { name: "에리스리톨", ratio: 10, pricePerKg: 6000 },
+      { name: "탈지분유", ratio: 0.5, pricePerKg: 9000 },
+      { name: "분리대두단백", ratio: 4.5, pricePerKg: 15000 },
+    ],
+    "beverage",
+  );
+
+  it("원재료명을 많이 사용한 순서로 정렬한다", () => {
+    const result = checkLabeling(sugarFreeDrink, "");
+    expect(result.order.map((o) => o.name)).toEqual(["정제수", "에리스리톨", "분리대두단백", "탈지분유"]);
+  });
+
+  it("감미료를 넣은 무당 제품에는 감미료·열량 표시 안내가 나온다", () => {
+    const result = checkLabeling(sugarFreeDrink, "제로슈거");
+    expect(result.checks.some((c) => c.title.includes("감미료 함유"))).toBe(true);
+    expect(result.allergens.map((a) => a.name)).toEqual(["우유", "대두"]);
+  });
+
+  it("무당이 아닌데 무당 표시를 하면 경고한다", () => {
+    const sweet = analyze(
+      [
+        { name: "정제수", ratio: 95, pricePerKg: 0 },
+        { name: "설탕", ratio: 5, pricePerKg: 1500 },
+      ],
+      "beverage",
+    );
+    const result = checkLabeling(sweet, "무당 음료");
+    expect(result.checks.some((c) => c.level === "경고" && c.title.includes("무당"))).toBe(true);
+  });
+
+  it("무가당 표시에 감미료가 들어가면 경고한다", () => {
+    const result = checkLabeling(sugarFreeDrink, "무가당");
+    expect(result.checks.some((c) => c.level === "경고" && c.title.includes("무가당"))).toBe(true);
+  });
+
+  it("질병 관련 표현을 경고하고 근거 법령을 붙인다", () => {
+    const result = checkLabeling(sugarFreeDrink, "당뇨 개선에 좋은 음료");
+    const warning = result.checks.find((c) => c.title.includes("질병"));
+    expect(warning?.level).toBe("경고");
+    expect(warning?.basis).toContain("제8조");
+  });
+
+  it("금지 원료·첨가물 한도는 항상 확인 필요로 남긴다", () => {
+    const result = checkLabeling(sugarFreeDrink, "");
+    expect(result.checks.some((c) => c.level === "확인 필요" && c.title.includes("첨가물"))).toBe(true);
+  });
+});

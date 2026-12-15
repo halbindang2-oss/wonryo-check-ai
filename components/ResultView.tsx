@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import type { AnalyzeResponse } from "@/app/check/actions";
+import { LabelingView } from "@/components/LabelingView";
 import type { SugarLabel } from "@/lib/calc";
 import { INGREDIENT_SOURCE, NUTRIENT_KEYS, NUTRIENT_LABELS } from "@/lib/ingredients";
 import { readSession, RESULT_KEY } from "@/lib/session-store";
@@ -83,10 +84,14 @@ export function ResultView() {
         </div>
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
           <p className="text-sm text-zinc-500">원가 (제품 1kg당)</p>
-          <p className="mt-2 text-2xl font-semibold text-zinc-900">
-            {formatNumber(cost.perKg, 0)}원
-          </p>
-          {cost.missingPrice.length > 0 && (
+          {cost.missingPrice.length === result.rows.length ? (
+            <p className="mt-2 text-lg text-zinc-500">단가를 넣은 원료가 없어 계산하지 않았어요.</p>
+          ) : (
+            <p className="mt-2 text-2xl font-semibold text-zinc-900">
+              {formatNumber(cost.perKg, 0)}원
+            </p>
+          )}
+          {cost.missingPrice.length > 0 && cost.missingPrice.length < result.rows.length && (
             <p className="mt-2 text-sm text-amber-700">
               단가가 없는 원료는 빼고 계산했어요: {cost.missingPrice.join(", ")}
             </p>
@@ -153,10 +158,19 @@ export function ResultView() {
             </tbody>
           </table>
           <p className="mt-4 rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-500">
-            제형·맛 예측과 표시사항 점검은 다음 단계에서 이 화면에 추가돼요.
+            제형·맛 예측은 다음 단계에서 이 자리에 추가돼요.
           </p>
         </div>
       </section>
+
+      {/* 아래: 표시사항 점검 */}
+      {response.labeling ? (
+        <LabelingView labeling={response.labeling} claims={response.claims ?? ""} />
+      ) : (
+        <p className="text-sm text-amber-700">
+          표시사항 점검 결과가 없어요. 배합 입력 화면에서 다시 점검해 주세요.
+        </p>
+      )}
 
       <p className="text-xs text-zinc-400">
         기준표 영양값: {INGREDIENT_SOURCE.status} ({INGREDIENT_SOURCE.checkedAt}). 실제 제품 판정 전에

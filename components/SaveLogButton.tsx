@@ -8,6 +8,7 @@ import {
   downloadText,
   LOG_FOLDER,
   LOG_INDEX_FILE,
+  SUGGESTED_PARENT,
   folderReadyWithoutPrompt,
   openLogFolder,
   rememberedFolderName,
@@ -142,8 +143,17 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
           <p className="mt-1 text-sm text-emerald-800">
             &quot;배합&quot;을 누르면 배합·당류·원가·표시사항·AI 예측을{" "}
             <strong>{folder ? `${folder} 폴더` : `${LOG_FOLDER} 폴더`}</strong>에 PDF로 기록해요. (목록 표·메모 파일도 함께)
-            {!folder && folderSupported && " 처음 한 번은 연구일지 폴더를 둘 곳을 골라 주세요."}
           </p>
+          {!folder && folderSupported && (
+            <p className="mt-1 rounded-md bg-white px-2 py-1 text-xs text-emerald-900">
+              처음 한 번만: 폴더 고르기 창(바탕화면에서 열려요)에서 <strong>{SUGGESTED_PARENT}</strong> 폴더를 고르고
+              &quot;폴더 선택&quot;을 눌러 주세요. 그 안의 <strong>{LOG_FOLDER}</strong> 폴더에 저장되고, 다음부터는 묻지 않고
+              바로 저장해요. (웹 페이지는 보안상 폴더를 스스로 정할 수 없어 한 번 골라 주셔야 해요)
+            </p>
+          )}
+          {folder && folderSupported && (
+            <p className="mt-1 text-xs text-emerald-800">저장 위치: {folder}</p>
+          )}
           <input
             aria-label="연구일지 메모"
             value={memo}
@@ -166,7 +176,7 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
           </button>
           {folder && folderSupported && (
             <button type="button" onClick={() => save(true)} disabled={busy} className="text-xs text-emerald-800 underline">
-              다른 폴더에 기록
+              저장 폴더 바꿔서 기록
             </button>
           )}
         </div>

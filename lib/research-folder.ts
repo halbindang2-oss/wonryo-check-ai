@@ -13,7 +13,7 @@ type DirHandle = FileSystemDirectoryHandle & {
   requestPermission?: (o: PermissionMode) => Promise<PermissionState>;
 };
 type PickerWindow = Window & {
-  showDirectoryPicker?: (o?: { id?: string; mode?: "readwrite" }) => Promise<DirHandle>;
+  showDirectoryPicker?: (o?: { id?: string; mode?: "readwrite"; startIn?: "desktop" | "documents" }) => Promise<DirHandle>;
 };
 
 export function canUseFolder() {
@@ -24,6 +24,10 @@ export function canUseFolder() {
 const DB_NAME = "wonryo-research-log";
 const STORE = "handles";
 const KEY = "logFolder";
+/** 화면에 보여 줄 저장 위치 이름 (예: my-app-ccp2\연구일지). 브라우저는 전체 경로를 알려 주지 않아 고른 폴더 이름으로 만든다. */
+const LABEL_KEY = "logFolderLabel";
+/** 연구일지를 둘 곳 안내 (사용자 요청: 바탕화면 my-app-ccp2 폴더 안 연구일지) */
+export const SUGGESTED_PARENT = "my-app-ccp2";
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -34,12 +38,12 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-async function loadHandle(): Promise<DirHandle | null> {
+async function loadValue<T>(key: string): Promise<T | null> {
   try {
     const db = await openDb();
     return await new Promise((resolve) => {
-      const req = db.transaction(STORE).objectStore(STORE).get(KEY);
-      req.onsuccess = () => resolve((req.result as DirHandle) ?? null);
+      const req = db.transaction(STORE).objectStore(STORE).get(key);
+      req.onsuccess = () => resolve((req.result as T) ?? null);
       req.onerror = () => resolve(null);
     });
   } catch {
@@ -47,13 +51,20 @@ async function loadHandle(): Promise<DirHandle | null> {
   }
 }
 
-async function saveHandle(handle: DirHandle | null) {
+const loadHandle = () => loadValue<DirHandle>(KEY);
+
+async function saveHandle(handle: DirHandle | null, label?: string) {
   try {
     const db = await openDb();
     await new Promise<void>((resolve) => {
       const tx = db.transaction(STORE, "readwrite");
-      if (handle) tx.objectStore(STORE).put(handle, KEY);
-      else tx.objectStore(STORE).delete(KEY);
+      if (handle) {
+        tx.objectStore(STORE).put(handle, KEY);
+        tx.objectStore(STORE).put(label ?? handle.name, LABEL_KEY);
+      } else {
+        tx.objectStore(STORE).delete(KEY);
+        tx.objectStore(STORE).delete(LABEL_KEY);
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });
@@ -62,10 +73,11 @@ async function saveHandle(handle: DirHandle | null) {
   }
 }
 
-/** 기억해 둔 연구일지 폴더 이름 (없으면 null) */
+/** 기억해 둔 연구일지 저장 위치 이름 (예: my-app-ccp2\연구일지, 없으면 null) */
 export async function rememberedFolderName(): Promise<string | null> {
   const handle = await loadHandle();
-  return handle?.name ?? null;
+  if (!handle) return null;
+  return (await loadValue<string>(LABEL_KEY)) ?? handle.name;
 }
 
 /** 기억해 둔 폴더가 있고, 묻지 않고 바로 쓸 수 있는지 (폴더 고르기·권한 묻기 창이 안 뜨는지) */
@@ -101,10 +113,12 @@ export async function openLogFolder(pick: boolean): Promise<DirHandle> {
   if (!handle) {
     const picker = (window as PickerWindow).showDirectoryPicker;
     if (!picker) throw new Error("이 브라우저는 폴더 저장을 지원하지 않아요.");
-    const chosen = await picker({ id: "wonryo-research-log", mode: "readwrite" });
+    // 처음에는 바탕화면에서 열어, 바탕화면 > my-app-ccp2 (또는 그 안의 연구일지)를 고르기 쉽게 한다.
+    const chosen = await picker({ id: "wonryo-research-log", mode: "readwrite", startIn: "desktop" });
     // 고른 폴더 이름이 "연구일지"면 그대로 쓰고, 아니면 그 안에 "연구일지" 폴더를 만든다.
-    handle = chosen.name === LOG_FOLDER ? chosen : ((await chosen.getDirectoryHandle(LOG_FOLDER, { create: true })) as DirHandle);
-    await saveHandle(handle);
+    const isLog = chosen.name === LOG_FOLDER;
+    handle = isLog ? chosen : ((await chosen.getDirectoryHandle(LOG_FOLDER, { create: true })) as DirHandle);
+    await saveHandle(handle, isLog ? LOG_FOLDER : `${chosen.name}\\${LOG_FOLDER}`);
   }
   return handle;
 }
@@ -148,7 +162,7 @@ export async function saveToLogFolder(opts: {
   const old = await readText(dir, LOG_INDEX_FILE);
   const body = old && old.trim() ? old.replace(/^﻿/, "").replace(/\s*$/, "") : opts.csvHeader;
   await writeText(dir, LOG_INDEX_FILE, `﻿${body}\r\n${opts.csvRow}\r\n`);
-  return { folder: dir.name };
+  return { folder: (await rememberedFolderName()) ?? dir.name };
 }
 
 /** 폴더 저장이 안 되는 브라우저: 상세 파일을 내려받기로 저장한다. */

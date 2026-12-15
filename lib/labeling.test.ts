@@ -73,6 +73,34 @@ describe("공식 전체 목록·당 기여·알레르기 오판", () => {
   });
 });
 
+describe("식품유형", () => {
+  const rows = (names: string[]) => names.map((name, i) => ({ name, ratio: i === 0 ? 100 - (names.length - 1) : 1, pricePerKg: null }));
+
+  it("식품유형을 고르면 기준·규격 확인 안내가 나온다", () => {
+    const result = analyze(rows(["정제수", "도라지"]), "beverage");
+    const checks = checkLabeling(result, "", "액상차").checks;
+    expect(checks.some((c) => c.level === "확인 필요" && c.title.includes('"액상차"'))).toBe(true);
+    expect(checks.some((c) => c.title.includes("식육 원료"))).toBe(false);
+  });
+
+  it("식육추출가공품인데 식육 원료가 없으면 확인 필요", () => {
+    const result = analyze(rows(["정제수", "도라지"]), "beverage");
+    expect(checkLabeling(result, "", "식육추출가공품").checks.some((c) => c.title === "식육 원료가 보이지 않아요")).toBe(true);
+    const meat = analyze(rows(["정제수", "흑염소 추출물", "사골"]), "beverage");
+    expect(checkLabeling(meat, "", "식육추출가공품").checks.some((c) => c.title === "식육 원료가 보이지 않아요")).toBe(false);
+  });
+
+  it("액상차에 식육 원료가 들어가면 확인 필요", () => {
+    const result = analyze(rows(["정제수", "돼지고기_등심_생것"]), "beverage");
+    expect(checkLabeling(result, "", "액상차").checks.some((c) => c.title.includes("액상차에 식육 원료"))).toBe(true);
+  });
+
+  it("식품유형을 고르지 않으면 유형 안내가 없다", () => {
+    const result = analyze(rows(["정제수", "도라지"]), "beverage");
+    expect(checkLabeling(result, "").checks.some((c) => c.title.includes("식품유형"))).toBe(false);
+  });
+});
+
 describe("건강식품 안내", () => {
   const healthFood = analyze([{ name: "홍삼", ratio: 100, pricePerKg: null }], "health");
   it("건강식품을 고르면 건강기능식품 오인 주의 안내가 나온다", () => {

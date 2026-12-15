@@ -45,7 +45,14 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
     const saved = readJson<SavedWeights>(WEIGHTS_KEY);
     const cached = readJson<{ outcome: PredictResponse }>(PREDICTION_KEY);
     const prediction = cached?.outcome.ok ? cached.outcome.prediction : null;
-    const extras = { weights: saved?.weights, unitWeight: saved?.unitWeight ?? null, prediction, memo };
+    const extras = {
+      weights: saved?.weights,
+      unitWeight: saved?.unitWeight ?? null,
+      lossRate: saved?.lossRate ?? null,
+      yieldWeight: saved?.yieldWeight ?? null,
+      prediction,
+      memo,
+    };
     const { day, fileTime } = stamp(now);
     const detailName = `${day}_${fileTime}_${safeFileName(response.productName)}.md`;
     const detailText = buildLogMarkdown(response, extras, now);

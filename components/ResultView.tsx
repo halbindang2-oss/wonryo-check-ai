@@ -10,7 +10,7 @@ import { SaveLogButton } from "@/components/SaveLogButton";
 import type { SugarLabel } from "@/lib/calc";
 import { PRODUCT_TYPE_LABELS } from "@/lib/product-type";
 import { INGREDIENT_SOURCE, NUTRIENT_KEYS, NUTRIENT_LABELS } from "@/lib/ingredients";
-import { readSession, RESULT_KEY } from "@/lib/session-store";
+import { readSession, RESULT_KEY, type SavedWeights, WEIGHTS_KEY } from "@/lib/session-store";
 
 const noopSubscribe = () => () => {};
 
@@ -136,10 +136,19 @@ export function ResultView() {
   const { productName, result } = response;
   const { sugar, cost, nutrition, missing } = result;
   const unitLabel = result.productType === "beverage" ? "100ml" : "100g";
+  // 입력 화면에서 점검할 때 남겨 둔 로스율 (없으면 null)
+  let lossRate: number | null = null;
+  try {
+    const saved = JSON.parse(readSession(WEIGHTS_KEY) ?? "null") as SavedWeights | null;
+    lossRate = saved?.lossRate && saved.lossRate > 0 && saved.lossRate < 100 ? saved.lossRate : null;
+  } catch {
+    lossRate = null;
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-zinc-500">
+        {response.request?.foodCategory ? `${response.request.foodCategory} · ` : ""}
         {productName} · {PRODUCT_TYPE_LABELS[result.productType] ?? "일반 식품"} · 원료{" "}
         {result.rows.length}개 · 비율 합계 {result.ratioSum}%
       </p>
@@ -165,13 +174,19 @@ export function ResultView() {
           )}
         </div>
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-sm text-zinc-500">원가 (제품 1kg당)</p>
+          <p className="text-sm text-zinc-500">원가 (제품 1kg당{lossRate ? `, 로스율 ${formatNumber(lossRate, 1)}% 반영` : ""})</p>
           {cost.missingPrice.length === result.rows.length ? (
             <p className="mt-2 text-lg text-zinc-500">단가를 넣은 원료가 없어 계산하지 않았어요.</p>
           ) : (
-            <p className="mt-2 text-2xl font-semibold text-zinc-900">
-              {formatNumber(cost.perKg, 0)}원
-            </p>
+            <>
+              <p className="mt-2 text-2xl font-semibold text-zinc-900">
+                {cost.missingPrice.length > 0 ? "최소 " : ""}
+                {formatNumber(lossRate ? cost.perKg / (1 - lossRate / 100) : cost.perKg, 0)}원
+              </p>
+              {lossRate ? (
+                <p className="mt-1 text-xs text-zinc-400">투입 기준 1kg당 {formatNumber(cost.perKg, 0)}원</p>
+              ) : null}
+            </>
           )}
           {cost.missingPrice.length > 0 && cost.missingPrice.length < result.rows.length && (
             <p className="mt-2 text-sm text-amber-700">

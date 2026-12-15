@@ -45,6 +45,18 @@ describe("연구일지", () => {
     expect(cells.length).toBe(CSV_HEADER.length);
   });
 
+  it("로스율을 넣으면 완성품 원가 = 투입 원가 ÷ (1 − 로스율)로 적는다", () => {
+    const text = buildLogMarkdown(
+      makeResponse(),
+      { weights: { 정제수: 977, 잔탄검: 3, 사과농축액: 20 }, unitWeight: 250, lossRate: 25, yieldWeight: 750 },
+      new Date(2026, 11, 15),
+    );
+    // 투입 1kg당 최소 45원 → 로스 25% 반영 60원, 1개(250g) 15원
+    expect(text).toContain("로스율: 25% (완성량 750g)");
+    expect(text).toContain("최소 60원 (로스 반영, 투입 기준 45원)");
+    expect(text).toContain("1개당 최소 15원 (1개 250g)");
+  });
+
   it("파일 이름에 쓸 수 없는 글자를 바꾼다", () => {
     expect(safeFileName('a/b:c*?"d')).toBe("a_b_c_d");
     expect(safeFileName("   ")).toBe("이름없음");

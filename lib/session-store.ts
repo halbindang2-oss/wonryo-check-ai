@@ -6,7 +6,14 @@ export const RESULT_KEY = "wonryo:lastResult";
 export const PREDICTION_KEY = "wonryo:lastPrediction";
 /** 마지막 점검 때 넣은 원료별 중량(g)과 제품 1개 중량 (연구일지에 쓴다) */
 export const WEIGHTS_KEY = "wonryo:lastWeights";
-export type SavedWeights = { weights: Record<string, number>; unitWeight: number | null };
+export type SavedWeights = {
+  weights: Record<string, number>;
+  unitWeight: number | null;
+  /** 로스율(%) */
+  lossRate?: number | null;
+  /** 완성량(g) */
+  yieldWeight?: number | null;
+};
 
 export function readSession(key: string): string | null {
   if (typeof window === "undefined") return null;

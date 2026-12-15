@@ -56,7 +56,7 @@ export function matchAllergens(ingredientName: string): string[] {
     .map((item) => item.name);
 }
 
-export function checkLabeling(analysis: AnalysisResult, claimText: string): LabelingResult {
+export function checkLabeling(analysis: AnalysisResult, claimText: string, foodCategory = ""): LabelingResult {
   const b = rules.basis;
 
   // 1. 원재료명 순서: 비율이 큰 순서, 같으면 입력 순서
@@ -152,6 +152,38 @@ export function checkLabeling(analysis: AnalysisResult, claimText: string): Labe
       detail: `넣은 첨가물: ${examples}. 증점제처럼 원재료명에 용도를 함께 적어야 하는 첨가물인지, 사용량 기준은 맞는지 표시기준과 식품첨가물 기준 원문으로 확인하세요.`,
       basis: b.additiveUse,
     });
+  }
+
+  // 식품유형: 기준·규격 숫자는 이 앱에 없으므로 확인할 곳만 안내하고, 주원료가 유형과 맞아 보이는지만 본다.
+  if (foodCategory) {
+    checks.push({
+      level: "확인 필요",
+      title: `식품유형 "${foodCategory}"의 기준·규격을 확인하세요`,
+      detail: `포장에 식품유형을 "${foodCategory}"(으)로 적어야 해요. 이 유형의 정의(주원료 조건)와 기준·규격(성분·미생물 등)은 식품공전 원문으로 확인하세요. 이 앱은 유형별 기준 숫자를 갖고 있지 않아요.`,
+      basis: b.foodCategory,
+    });
+    const names = analysis.rows.map((row) => row.name);
+    const meatRows = names.filter(
+      (name) =>
+        matchAllergens(name).some((a) => ["쇠고기", "돼지고기", "닭고기"].includes(a)) ||
+        containsAny(name, rules.meatKeywords).length > 0,
+    );
+    if (foodCategory === "식육추출가공품" && meatRows.length === 0) {
+      checks.push({
+        level: "확인 필요",
+        title: "식육 원료가 보이지 않아요",
+        detail: "식육추출가공품은 고기·뼈 같은 식육을 추출한 제품이에요. 배합에서 식육 원료(예: 사골, 소고기, 흑염소)를 찾지 못했어요. 원료 이름을 확인하거나 식품유형을 다시 골라 주세요.",
+        basis: b.foodCategory,
+      });
+    }
+    if (foodCategory === "액상차" && meatRows.length > 0) {
+      checks.push({
+        level: "확인 필요",
+        title: "액상차에 식육 원료가 들어 있어요",
+        detail: `액상차는 식물성 원료로 만드는 차예요. 들어간 식육 원료: ${meatRows.join(", ")}. 식육추출가공품 같은 다른 유형이 맞는지 확인하세요.`,
+        basis: b.foodCategory,
+      });
+    }
   }
 
   // 건강식품: 건강기능식품 인정을 받지 않았다면 법적으로 일반식품이다.

@@ -11,3 +11,26 @@ export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   health: "건강식품",
   beverage: "음료",
 };
+
+/**
+ * 식품유형(식품공전의 유형 이름). 지금 만들 수 있는 제품 2가지만 둔다. (2026-12-15 사용자 요청)
+ * 기준·규격 숫자는 이 앱이 갖고 있지 않으므로, 점검 화면에서는 "확인 필요"로 안내만 한다.
+ */
+export const FOOD_CATEGORIES = [
+  {
+    name: "액상차",
+    hint: "식물성 원료(잎·뿌리·열매 등)를 추출·농축해 만든 액상 차. 예: 도라지차, 생강차, 홍삼 진액",
+    liquid: true,
+  },
+  {
+    name: "식육추출가공품",
+    hint: "고기·뼈 같은 식육을 추출해 만든 제품. 예: 사골곰탕, 도가니탕, 흑염소 진액",
+    liquid: true,
+  },
+] as const;
+
+export type FoodCategory = (typeof FOOD_CATEGORIES)[number]["name"];
+
+export function isFoodCategory(value: unknown): value is FoodCategory {
+  return FOOD_CATEGORIES.some((c) => c.name === value);
+}

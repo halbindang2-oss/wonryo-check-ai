@@ -84,7 +84,7 @@ export const PREDICTION_SCHEMA = {
 } as const;
 
 /** AI에게 보낼 배합 설명. 계산된 숫자는 참고로만 주고 다시 계산하지 말라고 한다. */
-export function buildUserPrompt(productName: string, analysis: AnalysisResult): string {
+export function buildUserPrompt(productName: string, analysis: AnalysisResult, foodCategory = ""): string {
   const kind =
     analysis.productType === "health"
       ? "건강식품(건강기능식품 인정은 받지 않은 일반식품)"
@@ -95,6 +95,7 @@ export function buildUserPrompt(productName: string, analysis: AnalysisResult): 
   const n = analysis.nutrition;
   return `제품 이름: ${productName}
 제품 형태: ${kind}
+식품유형: ${foodCategory || "정하지 않음"}
 배합 (무게 %):
 ${rows}
 

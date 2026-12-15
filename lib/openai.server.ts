@@ -22,6 +22,7 @@ export type PredictOutcome =
 export async function predictWithAI(
   productName: string,
   analysis: AnalysisResult,
+  foodCategory = "",
 ): Promise<PredictOutcome> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
@@ -34,7 +35,7 @@ export async function predictWithAI(
     const response = await client.responses.create({
       model,
       instructions: SYSTEM_PROMPT,
-      input: buildUserPrompt(productName, analysis),
+      input: buildUserPrompt(productName, analysis, foodCategory),
       text: {
         format: {
           type: "json_schema",

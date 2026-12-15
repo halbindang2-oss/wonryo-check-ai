@@ -11,6 +11,10 @@ export type LogExtras = {
   weights?: Record<string, number>;
   /** 제품 1개 중량(g) */
   unitWeight?: number | null;
+  /** 로스율(%) */
+  lossRate?: number | null;
+  /** 완성량(g) */
+  yieldWeight?: number | null;
   /** AI 제형·맛 예측 (아직 안 나왔으면 없음) */
   prediction?: Prediction | null;
   /** 연구자가 덧붙인 메모 */
@@ -40,13 +44,18 @@ export function stamp(date: Date) {
 /** 원가 요약. 단가가 빠진 원료가 있으면 0원으로 치지 않고 "최소"로 쓴다. */
 function costText(response: OkResponse, extras: LogExtras) {
   const { cost, rows } = response.result;
-  if (cost.missingPrice.length === rows.length) return { perKg: "계산 보류 (단가 없음)", perUnit: "계산 보류" };
+  const loss = extras.lossRate && extras.lossRate > 0 && extras.lossRate < 100 ? extras.lossRate : null;
+  const lossText = loss === null ? "미입력" : `${r(loss, 1)}%`;
+  if (cost.missingPrice.length === rows.length) return { perKg: "계산 보류 (단가 없음)", perUnit: "계산 보류", loss: lossText };
   const prefix = cost.missingPrice.length > 0 ? "최소 " : "";
+  // 완성품 원가 = 투입 원가 ÷ (1 − 로스율)
+  const finishedPerKg = loss === null ? cost.perKg : cost.perKg / (1 - loss / 100);
   const perUnit =
     extras.unitWeight && extras.unitWeight > 0
-      ? `${prefix}${won((cost.perKg * extras.unitWeight) / 1000)} (1개 ${extras.unitWeight}g)`
+      ? `${prefix}${won((finishedPerKg * extras.unitWeight) / 1000)} (1개 ${extras.unitWeight}g)`
       : "1개 중량 미입력";
-  return { perKg: `${prefix}${won(cost.perKg)}`, perUnit };
+  const perKg = loss === null ? `${prefix}${won(cost.perKg)}` : `${prefix}${won(finishedPerKg)} (로스 반영, 투입 기준 ${won(cost.perKg)})`;
+  return { perKg, perUnit, loss: lossText };
 }
 
 /** 연구일지 한 건 (사람이 읽는 글, 마크다운) */
@@ -59,8 +68,10 @@ export function buildLogMarkdown(response: OkResponse, extras: LogExtras, date =
 
   lines.push(`# 연구일지: ${productName}`, "");
   lines.push(`- 기록 일시: ${day} ${time}`);
+  lines.push(`- 식품유형: ${response.request?.foodCategory || "정하지 않음"}`);
   lines.push(`- 제품 형태: ${PRODUCT_TYPE_LABELS[result.productType] ?? "일반 식품"}`);
   if (claims) lines.push(`- 강조 문구: ${claims}`);
+  lines.push(`- 로스율: ${costs.loss}${extras.yieldWeight ? ` (완성량 ${extras.yieldWeight}g)` : ""}`);
   lines.push(`- 당류 판정: **${result.sugar.label}** (당류 ${result.sugar.label === "판정 보류" ? "최소 " : ""}${r(result.sugar.value, 2)}g / ${unit})`);
   lines.push(`- 원가: 1kg당 ${costs.perKg} · 1개당 ${costs.perUnit}`);
   if (extras.memo?.trim()) lines.push(`- 메모: ${extras.memo.trim()}`);
@@ -122,7 +133,7 @@ export function buildLogMarkdown(response: OkResponse, extras: LogExtras, date =
 }
 
 /** 연구일지_목록.csv의 머리줄 */
-export const CSV_HEADER = ["기록일", "시각", "제품 이름", "제품 형태", "원료(중량g)", "당류 판정", "당류(g)", "기준", "1kg당 원가", "1개당 원가", "표시사항 경고", "확인 필요", "알레르기", "메모", "상세 파일"];
+export const CSV_HEADER = ["기록일", "시각", "식품유형", "제품 이름", "제품 형태", "원료(중량g)", "당류 판정", "당류(g)", "기준", "1kg당 원가", "로스율", "1개당 원가", "표시사항 경고", "확인 필요", "알레르기", "메모", "상세 파일"];
 
 function csvCell(v: string) {
   return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
@@ -139,6 +150,7 @@ export function buildCsvRow(response: OkResponse, extras: LogExtras, detailFile:
   const cells = [
     day,
     time,
+    response.request?.foodCategory || "",
     productName,
     PRODUCT_TYPE_LABELS[result.productType] ?? "일반 식품",
     ingredients,
@@ -146,6 +158,7 @@ export function buildCsvRow(response: OkResponse, extras: LogExtras, detailFile:
     String(r(result.sugar.value, 2)),
     result.sugar.unit,
     costs.perKg,
+    costs.loss,
     costs.perUnit,
     String(labeling?.checks.filter((c) => c.level === "경고").length ?? 0),
     String(labeling?.checks.filter((c) => c.level === "확인 필요").length ?? 0),

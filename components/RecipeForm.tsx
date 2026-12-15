@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { analyzeRecipe } from "@/app/check/actions";
 import type { ProductType, RowInput } from "@/lib/calc";
+import { FOOD_CATEGORIES, type FoodCategory } from "@/lib/product-type";
 import {
   findIngredient,
   INGREDIENTS,
@@ -56,10 +57,33 @@ type Draft = {
   productName: string;
   productType: ProductType;
   claims?: string;
+  /** 식품유형 (예: 액상차, 식육추출가공품). 고르지 않으면 빈 문자열 */
+  foodCategory?: FoodCategory | "";
   /** 제품 1개 중량(g). 넣으면 1개당 원가를 보여 준다. */
   unitWeight?: string;
+  /** 완성량(g): 추출·농축·여과 뒤 실제로 남는 양. 넣으면 로스율을 자동 계산한다. */
+  yieldWeight?: string;
+  /** 로스율(%) 직접 입력. 완성량을 넣으면 완성량으로 계산한 값을 쓴다. */
+  lossRate?: string;
   rows: RowDraft[];
 };
+
+/** 식품유형별로 마지막에 쓴 로스율을 이 브라우저에 기억한다. */
+const LOSS_KEY = (category: string) => `wonryo:lossRate:${category || "없음"}`;
+function readSavedLoss(category: string): string {
+  try {
+    return window.localStorage.getItem(LOSS_KEY(category)) ?? "";
+  } catch {
+    return "";
+  }
+}
+function writeSavedLoss(category: string, value: string) {
+  try {
+    window.localStorage.setItem(LOSS_KEY(category), value);
+  } catch {
+    // 기억하지 못해도 계산은 계속한다.
+  }
+}
 
 const emptyRow = (id: number): RowDraft => ({ id, name: "", weight: "", price: "", manual: {} });
 
@@ -176,8 +200,25 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
   const anyPrice = missingPriceRows.length < costRows.length;
   const batchCost = pricedCost;
   const costPerKg = totalWeight > 0 ? (batchCost / totalWeight) * 1000 : 0;
+
+  // 로스율: 완성량을 넣으면 (투입 중량 − 완성량) ÷ 투입 중량, 아니면 직접 넣은 로스율
+  const yieldWeight = toNumber(draft.yieldWeight ?? "");
+  const yieldOk = yieldWeight !== null && yieldWeight > 0 && totalWeight > 0 && yieldWeight <= totalWeight;
+  const typedLoss = toNumber(draft.lossRate ?? "");
+  const lossPct: number | null = yieldOk
+    ? ((totalWeight - (yieldWeight ?? 0)) / totalWeight) * 100
+    : typedLoss !== null && typedLoss >= 0 && typedLoss < 100
+      ? typedLoss
+      : null;
+  const keep = 1 - (lossPct ?? 0) / 100;
+  // 완성품 기준 원가: 투입한 원가가 줄어든 완성량에 나뉜다.
+  const finishedPerKg = keep > 0 ? costPerKg / keep : costPerKg;
   const unitWeight = toNumber(draft.unitWeight ?? "");
-  const unitCost = unitWeight !== null && unitWeight > 0 && totalWeight > 0 ? (batchCost / totalWeight) * unitWeight : null;
+  const unitCost = unitWeight !== null && unitWeight > 0 && totalWeight > 0 ? (finishedPerKg * unitWeight) / 1000 : null;
+  const setLossRate = (value: string) => {
+    update({ ...draft, lossRate: value });
+    writeSavedLoss(draft.foodCategory ?? "", value);
+  };
   const won = (v: number) => `${Math.round(v).toLocaleString("ko-KR")}원`;
   const costPrefix = missingPriceRows.length > 0 ? "최소 " : "";
 
@@ -208,6 +249,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
         response = await analyzeRecipe({
           productName: draft.productName,
           productType: draft.productType,
+          foodCategory: draft.foodCategory ?? "",
           claims: draft.claims ?? "",
           rows,
         });
@@ -227,6 +269,8 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
           response.result.rows.map((row, i) => [row.name, toNumber(filledRows[i]?.weight ?? "") ?? 0]),
         ),
         unitWeight: toNumber(draft.unitWeight ?? ""),
+        lossRate: lossPct,
+        yieldWeight: yieldOk ? yieldWeight : null,
       };
       writeSession(WEIGHTS_KEY, weights);
       router.push("/result");
@@ -238,8 +282,47 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 위: 제품 이름과 형태 */}
+      {/* 위: 식품유형, 제품 이름과 형태 */}
       <section className="grid gap-4 rounded-2xl border border-zinc-200 bg-white p-5 sm:grid-cols-[2fr_1fr]">
+        <fieldset className="flex flex-col gap-1 text-sm text-zinc-700 sm:col-span-2">
+          <legend className="mb-1">
+            식품유형 <span className="text-zinc-400">(선택)</span>
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {[{ name: "" as const, hint: "" }, ...FOOD_CATEGORIES].map((c) => {
+              const selected = (draft.foodCategory ?? "") === c.name;
+              return (
+                <button
+                  key={c.name || "none"}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    // 액체 제품 유형을 고르면 무당·저당 기준을 100ml(음료)로 맞춘다. 건강식품은 그대로 둔다.
+                    const liquid = c.name !== "" && draft.productType === "food";
+                    const saved = readSavedLoss(c.name);
+                    update({
+                      ...draft,
+                      foodCategory: c.name,
+                      productType: liquid ? "beverage" : draft.productType,
+                      lossRate: draft.yieldWeight?.trim() ? draft.lossRate : saved || draft.lossRate,
+                    });
+                  }}
+                  className={`rounded-lg border px-4 py-2 ${
+                    selected ? "border-emerald-600 bg-emerald-50 font-medium text-emerald-800" : "border-zinc-300"
+                  }`}
+                >
+                  {c.name || "정하지 않음"}
+                </button>
+              );
+            })}
+          </div>
+          {draft.foodCategory && (
+            <p className="text-xs text-zinc-500">
+              {FOOD_CATEGORIES.find((c) => c.name === draft.foodCategory)?.hint} · 액체 제품이면 무당·저당은 100ml
+              기준이에요. 아래 제품 형태에서 바꿀 수 있어요.
+            </p>
+          )}
+        </fieldset>
         <label className="flex flex-col gap-1 text-sm text-zinc-700">
           제품 이름
           <input
@@ -449,14 +532,65 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                 계산 보류: 1kg당 단가를 넣은 원료가 없어요. 단가를 넣으면 바로 계산돼요.
               </p>
             ) : (
-              <div className="mt-2 grid gap-3 text-sm sm:grid-cols-3">
+              <div className="mt-2 grid gap-3 text-sm sm:grid-cols-4">
                 <div>
-                  <p className="text-xs text-zinc-500">배합 전체 ({fmt(totalWeight)} g)</p>
+                  <p className="text-xs text-zinc-500">배합 전체 (투입 {fmt(totalWeight)} g)</p>
                   <p className="text-lg font-semibold text-zinc-900">{costPrefix}{won(batchCost)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-zinc-500">1kg당</p>
-                  <p className="text-lg font-semibold text-zinc-900">{costPrefix}{won(costPerKg)}</p>
+                  <p className="text-xs text-zinc-500">완성품 1kg당{lossPct ? " (로스 반영)" : ""}</p>
+                  <p className="text-lg font-semibold text-zinc-900">{costPrefix}{won(finishedPerKg)}</p>
+                  {lossPct ? <p className="text-xs text-zinc-400">투입 1kg당 {won(costPerKg)}</p> : null}
+                </div>
+                {/* 로스율: 제품 1개 원가 왼쪽 */}
+                <div>
+                  <div className="flex flex-wrap items-center gap-1 text-xs text-zinc-500">
+                    로스율
+                    <label className="flex items-center gap-1">
+                      · 완성량
+                      <input
+                        aria-label="완성량"
+                        inputMode="decimal"
+                        value={draft.yieldWeight ?? ""}
+                        onChange={(e) => {
+                          // 완성량으로 계산한 로스율도 이 식품유형의 값으로 기억해 다음 배합에 미리 채운다.
+                          const y = toNumber(e.target.value);
+                          const computed =
+                            y !== null && y > 0 && totalWeight > 0 && y <= totalWeight
+                              ? String(fmt(((totalWeight - y) / totalWeight) * 100, 1))
+                              : draft.lossRate ?? "";
+                          if (computed !== (draft.lossRate ?? "")) writeSavedLoss(draft.foodCategory ?? "", computed);
+                          update({ ...draft, yieldWeight: e.target.value, lossRate: computed });
+                        }}
+                        placeholder="g"
+                        className="w-16 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs text-zinc-900"
+                      />
+                      g
+                    </label>
+                  </div>
+                  {yieldOk ? (
+                    <>
+                      <p className="text-lg font-semibold text-zinc-900">{fmt(lossPct ?? 0, 1)}%</p>
+                      <p className="text-xs text-zinc-400">
+                        ({fmt(totalWeight)} − {fmt(yieldWeight ?? 0)}) ÷ {fmt(totalWeight)}
+                      </p>
+                    </>
+                  ) : (
+                    <label className="mt-1 flex items-center gap-1">
+                      <input
+                        aria-label="로스율"
+                        inputMode="decimal"
+                        value={draft.lossRate ?? ""}
+                        onChange={(e) => setLossRate(e.target.value)}
+                        placeholder="직접 입력"
+                        className="w-20 rounded border border-zinc-300 bg-white px-1.5 py-1 text-sm text-zinc-900"
+                      />
+                      <span className="text-sm text-zinc-700">%</span>
+                    </label>
+                  )}
+                  {yieldWeight !== null && !yieldOk && (
+                    <p className="text-xs text-amber-700">완성량은 0보다 크고 투입 중량({fmt(totalWeight)}g) 이하로 넣어 주세요.</p>
+                  )}
                 </div>
                 <div>
                   <label className="flex items-center gap-1 text-xs text-zinc-500">
@@ -486,7 +620,10 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                 단가를 넣지 않은 원료({missingPriceRows.map((r) => r.name.trim()).join(", ")})는 빠져 있어서 실제 원가는 더 높아요.
               </p>
             )}
-            <p className="mt-1 text-xs text-zinc-400">원료 원가 = 중량(g) × 1kg당 단가 ÷ 1000. 포장·가공비는 들어 있지 않아요.</p>
+            <p className="mt-1 text-xs text-zinc-400">
+              원료 원가 = 중량(g) × 1kg당 단가 ÷ 1000. 로스율 = (투입 중량 − 완성량) ÷ 투입 중량. 완성품 원가 = 투입
+              원가 ÷ (1 − 로스율). 직접 넣은 로스율은 식품유형별로 기억해요. 포장·가공비는 들어 있지 않아요.
+            </p>
           </div>
         )}
       </section>

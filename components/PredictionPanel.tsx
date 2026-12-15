@@ -59,6 +59,17 @@ export function PredictionPanel({ request }: { request: AnalyzeRequest }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 30초가 넘으면 "조금 더 걸리고 있어요" 안내로 바꾼다. (최대 약 60초 뒤 실패 안내)
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (state.status !== "loading") return;
+    const timer = setTimeout(() => setSlow(true), 30_000);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [state.status]);
+
   const retry = () => {
     setState({ status: "loading" });
     run();
@@ -79,7 +90,9 @@ export function PredictionPanel({ request }: { request: AnalyzeRequest }) {
 
       {state.status === "loading" && (
         <p className="mt-4 animate-pulse text-sm text-zinc-500">
-          AI가 배합을 살펴보는 중이에요… (보통 10~30초)
+          {slow
+            ? "AI 응답이 평소보다 늦어요. 조금만 더 기다려 주세요. 왼쪽과 아래 결과는 먼저 보셔도 돼요."
+            : "AI가 배합을 살펴보는 중이에요… (보통 10~30초)"}
         </p>
       )}
 

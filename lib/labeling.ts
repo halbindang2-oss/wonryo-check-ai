@@ -121,10 +121,15 @@ export function checkLabeling(analysis: AnalysisResult, claimText: string): Labe
   const sugarClaimUsed =
     claimsSugarFree.length > 0 || claimsNoAdded.length > 0 || sugarLabel === "무당";
   if (hasSweetener && sugarClaimUsed) {
+    // 열량 데이터가 빠진 원료가 있으면 숫자를 지어내지 않고 "계산 보류"로 적는다.
+    const kcalText =
+      analysis.missing.kcal.length > 0
+        ? "열량(데이터 없는 원료가 있어 계산 보류)"
+        : `열량(${analysis.sugar.unit}당 ${Math.round(analysis.nutrition.kcal * 10) / 10}kcal)`;
     checks.push({
       level: "안내",
       title: "감미료 함유 사실과 열량을 함께 표시해야 해요",
-      detail: `감미료(${analysis.sweeteners.join(", ")})를 넣은 제품에 무당·무가당·제로슈거 같은 표시를 하면, 그 표시 주변에 감미료 함유 사실과 열량(${analysis.sugar.unit}당 ${Math.round(analysis.nutrition.kcal * 10) / 10}kcal)을 함께 적어야 해요.`,
+      detail: `감미료(${analysis.sweeteners.join(", ")})를 넣은 제품에 무당·무가당·제로슈거 같은 표시를 하면, 그 표시 주변에 감미료 함유 사실과 ${kcalText}을 함께 적어야 해요.`,
       basis: b.sweetenerNotice,
     });
   }

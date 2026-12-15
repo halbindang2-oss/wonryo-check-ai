@@ -99,12 +99,19 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
       };
     });
     startTransition(async () => {
-      const response = await analyzeRecipe({
-        productName: draft.productName,
-        productType: draft.productType,
-        claims: draft.claims ?? "",
-        rows,
-      });
+      let response: Awaited<ReturnType<typeof analyzeRecipe>>;
+      try {
+        response = await analyzeRecipe({
+          productName: draft.productName,
+          productType: draft.productType,
+          claims: draft.claims ?? "",
+          rows,
+        });
+      } catch {
+        // 인터넷이 끊기거나 서버가 응답하지 않을 때. 입력한 배합은 그대로 남는다.
+        setError("서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 입력한 배합은 그대로 있어요.");
+        return;
+      }
       if (!response.ok) {
         setError(response.error);
         return;

@@ -23,6 +23,79 @@ function formatNumber(value: number, digits = 1) {
   return value.toLocaleString("ko-KR", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 }
 
+type OkResponse = Extract<AnalyzeResponse, { ok: true }>;
+
+/** 결과 맨 위 "한눈에 보기": 먼저 봐야 할 것만 모아 10분 안에 훑을 수 있게 한다. */
+function SummaryBar({ response }: { response: OkResponse }) {
+  const { result, labeling } = response;
+  const warnings = labeling?.checks.filter((c) => c.level === "경고").length ?? 0;
+  const toCheck = labeling?.checks.filter((c) => c.level === "확인 필요").length ?? 0;
+  const allergens = labeling?.allergens.filter((a) => a.effective === "현행").map((a) => a.name) ?? [];
+  const noData = [...new Set(Object.values(result.missing).flat())];
+
+  const items: { label: string; value: string; tone: string; href?: string }[] = [
+    {
+      label: "당류 판정",
+      value: result.sugar.label,
+      tone:
+        result.sugar.label === "무당" || result.sugar.label === "저당"
+          ? "text-emerald-700"
+          : result.sugar.label === "판정 보류"
+            ? "text-amber-700"
+            : "text-red-700",
+    },
+    {
+      label: "표시사항 경고",
+      value: labeling ? `${warnings}건` : "-",
+      tone: warnings > 0 ? "text-red-700" : "text-zinc-800",
+      href: "#labeling",
+    },
+    {
+      label: "확인 필요",
+      value: labeling ? `${toCheck}건` : "-",
+      tone: toCheck > 0 ? "text-amber-700" : "text-zinc-800",
+      href: "#labeling",
+    },
+    {
+      label: "알레르기",
+      value: allergens.length > 0 ? allergens.join(", ") : "없음",
+      tone: allergens.length > 0 ? "text-red-700" : "text-zinc-800",
+      href: "#labeling",
+    },
+  ];
+
+  return (
+    <section className="rounded-2xl border border-zinc-200 bg-white p-4">
+      <p className="text-xs font-medium text-zinc-500">한눈에 보기</p>
+      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {items.map((item) => {
+          const body = (
+            <>
+              <span className="block text-xs text-zinc-500">{item.label}</span>
+              <span className={`block truncate font-semibold ${item.tone}`}>{item.value}</span>
+            </>
+          );
+          return item.href ? (
+            <a key={item.label} href={item.href} className="rounded-lg bg-zinc-50 px-3 py-2 hover:bg-zinc-100">
+              {body}
+            </a>
+          ) : (
+            <div key={item.label} className="rounded-lg bg-zinc-50 px-3 py-2">
+              {body}
+            </div>
+          );
+        })}
+      </div>
+      {noData.length > 0 && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          영양 데이터가 없는 원료가 있어요: {noData.join(", ")}. 이 원료 값은 계산에서 빠졌으니, 배합 입력
+          화면에서 영양값을 직접 넣으면 더 정확해져요.
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function ResultView() {
   const raw = useSyncExternalStore(
     noopSubscribe,
@@ -66,6 +139,8 @@ export function ResultView() {
         {result.rows.length}개 · 비율 합계 {result.ratioSum}%
       </p>
 
+      <SummaryBar response={response} />
+
       {/* 맨 위: 판정 배지와 원가 */}
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-zinc-200 bg-white p-5">
@@ -75,7 +150,8 @@ export function ResultView() {
               {sugar.label}
             </span>
             <span className="text-zinc-700">
-              당류 {formatNumber(sugar.value)}g / {sugar.unit}
+              당류 {sugar.label === "판정 보류" ? "최소 " : ""}
+              {formatNumber(sugar.value)}g / {sugar.unit}
             </span>
           </div>
           <p className="mt-2 text-sm text-zinc-600">{sugar.reason}</p>
@@ -111,6 +187,8 @@ export function ResultView() {
                 <tr key={key} className="border-t border-zinc-100">
                   <td className="py-2 text-zinc-600">{NUTRIENT_LABELS[key].label}</td>
                   <td className="py-2 text-right text-zinc-900">
+                    {/* 빠진 원료가 있으면 실제 값은 이보다 클 수 있으므로 "최소"로 표시한다. */}
+                    {missing[key].length > 0 && <span className="text-amber-700">최소 </span>}
                     {formatNumber(nutrition[key])} {NUTRIENT_LABELS[key].unit}
                     {missing[key].length > 0 && (
                       <span className="block text-xs text-amber-700">

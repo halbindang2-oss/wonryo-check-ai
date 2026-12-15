@@ -17,7 +17,7 @@ export function LabelingView({ labeling, claims }: { labeling: LabelingResult; c
   const upcoming = labeling.allergens.filter((a) => a.effective !== "현행");
 
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+    <section id="labeling" className="scroll-mt-4 rounded-2xl border border-zinc-200 bg-white p-5">
       <h2 className="font-semibold text-zinc-900">표시사항 점검</h2>
       {claims && <p className="mt-1 text-sm text-zinc-500">점검한 강조 문구: &quot;{claims}&quot;</p>}
 

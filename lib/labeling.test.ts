@@ -107,7 +107,7 @@ describe("표시사항 점검", () => {
     expect(result.allergens.map((a) => a.name)).toEqual(["우유", "대두"]);
   });
 
-  it("무당이 아닌데 무당 표시를 하면 경고한다", () => {
+  it("무당·저당 기준은 표시사항 경고로 띄우지 않는다 (당류 판정에서 보여 줌)", () => {
     const sweet = analyze(
       [
         { name: "정제수", ratio: 95, pricePerKg: 0 },
@@ -115,8 +115,8 @@ describe("표시사항 점검", () => {
       ],
       "beverage",
     );
-    const result = checkLabeling(sweet, "무당 음료");
-    expect(result.checks.some((c) => c.level === "경고" && c.title.includes("무당"))).toBe(true);
+    const result = checkLabeling(sweet, "무당 저당 음료");
+    expect(result.checks.some((c) => c.level === "경고" && /무당|저당/.test(c.title))).toBe(false);
   });
 
   it("무가당 표시에 감미료가 들어가면 경고한다", () => {

@@ -1,10 +1,11 @@
 // 결과 화면 아래쪽: 표시사항 점검 (원재료명 순서, 알레르기, 경고·안내·확인 필요 항목)
 import type { CheckLevel, LabelingResult } from "@/lib/labeling";
 
-const LEVEL_STYLE: Record<CheckLevel, { box: string; badge: string }> = {
-  경고: { box: "border-red-200 bg-red-50", badge: "bg-red-600 text-white" },
-  안내: { box: "border-sky-200 bg-sky-50", badge: "bg-sky-600 text-white" },
-  "확인 필요": { box: "border-amber-200 bg-amber-50", badge: "bg-amber-500 text-white" },
+// 글씨 색: 경고는 빨간색, 확인 필요는 파란색 (2026-12-15 사용자 요청)
+const LEVEL_STYLE: Record<CheckLevel, { box: string; badge: string; title: string; detail: string }> = {
+  경고: { box: "border-red-200 bg-red-50", badge: "bg-red-600 text-white", title: "text-red-700", detail: "text-red-600" },
+  안내: { box: "border-zinc-200 bg-zinc-50", badge: "bg-zinc-500 text-white", title: "text-zinc-900", detail: "text-zinc-700" },
+  "확인 필요": { box: "border-blue-200 bg-blue-50", badge: "bg-blue-600 text-white", title: "text-blue-800", detail: "text-blue-700" },
 };
 
 const LEVEL_ORDER: CheckLevel[] = ["경고", "안내", "확인 필요"];
@@ -64,8 +65,8 @@ export function LabelingView({ labeling, claims }: { labeling: LabelingResult; c
                 {check.level}
               </span>
               <div>
-                <p className="text-sm font-medium text-zinc-900">{check.title}</p>
-                <p className="mt-0.5 text-sm text-zinc-700">{check.detail}</p>
+                <p className={`text-sm font-medium ${LEVEL_STYLE[check.level].title}`}>{check.title}</p>
+                <p className={`mt-0.5 text-sm ${LEVEL_STYLE[check.level].detail}`}>{check.detail}</p>
                 <p className="mt-1 text-xs text-zinc-500">근거: {check.basis}</p>
               </div>
             </div>

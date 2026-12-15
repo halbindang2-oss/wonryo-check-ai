@@ -86,29 +86,13 @@ export function checkLabeling(analysis: AnalysisResult, claimText: string): Labe
   const hasSweetener = analysis.sweeteners.length > 0;
   const sugarLabel = analysis.sugar.label;
   const claimsSugarFree = containsAny(claimText, rules.claims.sugarFree);
-  const claimsLowSugar = containsAny(claimText, rules.claims.lowSugar);
   const claimsNoAdded = containsAny(claimText, rules.claims.noAddedSugar);
   const diseaseWords = containsAny(claimText, rules.claims.disease);
   const addedSugarRows = analysis.rows
     .filter((row) => containsAny(row.name, rules.addedSugarKeywords).length > 0)
     .map((row) => row.name);
 
-  if (claimsSugarFree.length > 0 && sugarLabel !== "무당") {
-    checks.push({
-      level: "경고",
-      title: `"${claimsSugarFree[0]}" 표시를 쓸 수 없어요`,
-      detail: `계산 결과가 "${sugarLabel}"이에요. 무당 계열 표시는 당류가 ${analysis.sugar.unit}당 0.5g 미만일 때만 쓸 수 있어요.`,
-      basis: b.emphasis,
-    });
-  }
-  if (claimsLowSugar.length > 0 && sugarLabel !== "무당" && sugarLabel !== "저당") {
-    checks.push({
-      level: "경고",
-      title: '"저당" 표시를 쓸 수 없어요',
-      detail: `계산 결과가 "${sugarLabel}"이에요. 저당 기준(일반 식품 100g당 5g 미만, 음료 100ml당 2.5g 미만)을 넘어요.`,
-      basis: b.emphasis,
-    });
-  }
+  // 무당·저당 기준 충족 여부는 결과 화면 위쪽 "당류 판정"에서 보여 주므로, 표시사항 경고로는 다시 띄우지 않는다. (2026-12-15 사용자 요청)
   if (claimsNoAdded.length > 0 && (hasSweetener || addedSugarRows.length > 0)) {
     const used = [...analysis.sweeteners, ...addedSugarRows];
     checks.push({

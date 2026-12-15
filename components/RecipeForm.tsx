@@ -1,0 +1,284 @@
+"use client";
+// 배합 입력 화면: 제품 이름·형태와 원료(이름, 비율, 1kg당 단가)를 줄 단위로 입력한다.
+// 기준표에 없는 원료는 100g당 영양값을 직접 넣는 칸이 열린다.
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore, useTransition } from "react";
+import { analyzeRecipe } from "@/app/check/actions";
+import type { ProductType, RowInput } from "@/lib/calc";
+import {
+  findIngredient,
+  INGREDIENTS,
+  NUTRIENT_KEYS,
+  NUTRIENT_LABELS,
+  type NutrientKey,
+} from "@/lib/ingredients";
+import { DRAFT_KEY, readSession, RESULT_KEY, writeSession } from "@/lib/session-store";
+
+type RowDraft = {
+  id: number;
+  name: string;
+  ratio: string;
+  price: string;
+  manual: Partial<Record<NutrientKey, string>>;
+};
+
+type Draft = { productName: string; productType: ProductType; rows: RowDraft[] };
+
+const EMPTY_DRAFT: Draft = {
+  productName: "",
+  productType: "food",
+  rows: [
+    { id: 1, name: "", ratio: "", price: "", manual: {} },
+    { id: 2, name: "", ratio: "", price: "", manual: {} },
+    { id: 3, name: "", ratio: "", price: "", manual: {} },
+  ],
+};
+
+function toNumber(text: string): number | null {
+  if (text.trim() === "") return null;
+  const value = Number(text.replace(/,/g, ""));
+  return Number.isFinite(value) ? value : null;
+}
+
+const noopSubscribe = () => () => {};
+
+/** 탭에 남아 있는 입력값을 읽은 뒤에 양식을 그린다. (서버에서는 빈 자리만 그림) */
+export function RecipeForm() {
+  const saved = useSyncExternalStore(
+    noopSubscribe,
+    () => readSession(DRAFT_KEY) ?? "",
+    () => undefined,
+  );
+  if (saved === undefined) {
+    return <p className="text-sm text-zinc-400">입력 양식을 불러오는 중…</p>;
+  }
+  let initial = EMPTY_DRAFT;
+  try {
+    if (saved) initial = JSON.parse(saved) as Draft;
+  } catch {
+    initial = EMPTY_DRAFT;
+  }
+  return <RecipeFormInner initial={initial} />;
+}
+
+function RecipeFormInner({ initial }: { initial: Draft }) {
+  const router = useRouter();
+  const [draft, setDraft] = useState<Draft>(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const update = (next: Draft) => {
+    setDraft(next);
+    writeSession(DRAFT_KEY, next);
+  };
+  const updateRow = (id: number, patch: Partial<RowDraft>) =>
+    update({ ...draft, rows: draft.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
+  const addRow = () => {
+    const id = Math.max(0, ...draft.rows.map((r) => r.id)) + 1;
+    update({ ...draft, rows: [...draft.rows, { id, name: "", ratio: "", price: "", manual: {} }] });
+  };
+  const removeRow = (id: number) =>
+    update({ ...draft, rows: draft.rows.filter((r) => r.id !== id) });
+
+  const filledRows = draft.rows.filter((r) => r.name.trim() || r.ratio.trim());
+  const ratioSum =
+    Math.round(filledRows.reduce((acc, r) => acc + (toNumber(r.ratio) ?? 0), 0) * 100) / 100;
+  const sumOk = Math.abs(ratioSum - 100) <= 0.5;
+
+  const submit = () => {
+    setError(null);
+    const rows: RowInput[] = filledRows.map((r) => {
+      const manual: RowInput["manual"] = {};
+      for (const key of NUTRIENT_KEYS) manual[key] = toNumber(r.manual[key] ?? "");
+      return {
+        name: r.name.trim(),
+        ratio: toNumber(r.ratio) ?? NaN,
+        pricePerKg: toNumber(r.price),
+        manual,
+      };
+    });
+    startTransition(async () => {
+      const response = await analyzeRecipe({
+        productName: draft.productName,
+        productType: draft.productType,
+        rows,
+      });
+      if (!response.ok) {
+        setError(response.error);
+        return;
+      }
+      writeSession(RESULT_KEY, response);
+      router.push("/result");
+    });
+  };
+
+  const inputClass =
+    "w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 outline-none focus:border-emerald-600";
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* 위: 제품 이름과 형태 */}
+      <section className="grid gap-4 rounded-2xl border border-zinc-200 bg-white p-5 sm:grid-cols-[2fr_1fr]">
+        <label className="flex flex-col gap-1 text-sm text-zinc-700">
+          제품 이름
+          <input
+            value={draft.productName}
+            onChange={(e) => update({ ...draft, productName: e.target.value })}
+            placeholder="예: 무당 초코 단백질 음료"
+            className={inputClass}
+          />
+        </label>
+        <fieldset className="flex flex-col gap-1 text-sm text-zinc-700">
+          <legend className="mb-1">제품 형태</legend>
+          <div className="flex gap-2">
+            {(
+              [
+                ["food", "일반 식품 (100g 기준)"],
+                ["beverage", "음료 (100ml 기준)"],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className={`flex-1 cursor-pointer rounded-lg border px-3 py-2 text-center ${
+                  draft.productType === value
+                    ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                    : "border-zinc-300"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="productType"
+                  value={value}
+                  checked={draft.productType === value}
+                  onChange={() => update({ ...draft, productType: value })}
+                  className="sr-only"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+
+      {/* 가운데: 원료 표 */}
+      <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="mb-3 grid grid-cols-[1fr_7rem_9rem_2.5rem] gap-2 text-xs font-medium text-zinc-500">
+          <span>원료 이름</span>
+          <span>비율 (%)</span>
+          <span>1kg당 단가 (원)</span>
+          <span />
+        </div>
+        <datalist id="ingredient-names">
+          {INGREDIENTS.map((item) => (
+            <option key={item.id} value={item.name} />
+          ))}
+        </datalist>
+
+        <div className="flex flex-col gap-3">
+          {draft.rows.map((row) => {
+            const found = row.name.trim() ? findIngredient(row.name) : undefined;
+            const needsManual = row.name.trim() !== "" && !found;
+            return (
+              <div key={row.id} className="flex flex-col gap-2">
+                <div className="grid grid-cols-[1fr_7rem_9rem_2.5rem] items-center gap-2">
+                  <input
+                    aria-label="원료 이름"
+                    list="ingredient-names"
+                    value={row.name}
+                    onChange={(e) => updateRow(row.id, { name: e.target.value })}
+                    placeholder="예: 에리스리톨"
+                    className={inputClass}
+                  />
+                  <input
+                    aria-label="비율"
+                    inputMode="decimal"
+                    value={row.ratio}
+                    onChange={(e) => updateRow(row.id, { ratio: e.target.value })}
+                    placeholder="0"
+                    className={inputClass}
+                  />
+                  <input
+                    aria-label="1kg당 단가"
+                    inputMode="numeric"
+                    value={row.price}
+                    onChange={(e) => updateRow(row.id, { price: e.target.value })}
+                    placeholder="모르면 비움"
+                    className={inputClass}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeRow(row.id)}
+                    aria-label="이 줄 삭제"
+                    className="h-10 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-red-600"
+                  >
+                    ✕
+                  </button>
+                </div>
+                {found && (
+                  <p className="pl-1 text-xs text-emerald-700">
+                    기준표 원료: {found.name}
+                    {found.isSweetener && " · 대체감미료"}
+                    {found.note && <span className="text-zinc-500"> · {found.note}</span>}
+                  </p>
+                )}
+                {needsManual && (
+                  <div className="rounded-lg bg-amber-50 p-3">
+                    <p className="mb-2 text-xs text-amber-800">
+                      기준표에 없는 원료예요. 원료 규격서의 100g당 값을 넣어 주세요. 빈칸은 0이 아니라
+                      &quot;데이터 없음&quot;으로 처리해요.
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {NUTRIENT_KEYS.map((key) => (
+                        <label key={key} className="flex flex-col gap-1 text-xs text-zinc-600">
+                          {NUTRIENT_LABELS[key].label} ({NUTRIENT_LABELS[key].unit})
+                          <input
+                            inputMode="decimal"
+                            value={row.manual[key] ?? ""}
+                            onChange={(e) =>
+                              updateRow(row.id, { manual: { ...row.manual, [key]: e.target.value } })
+                            }
+                            className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-900"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={addRow}
+          className="mt-4 rounded-lg border border-dashed border-zinc-300 px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-50"
+        >
+          + 원료 줄 추가
+        </button>
+      </section>
+
+      {/* 아래: 비율 합계와 점검 버튼 */}
+      <section className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className={`text-sm ${sumOk ? "text-emerald-700" : "text-zinc-600"}`}>
+          비율 합계: <strong className="text-lg">{ratioSum}%</strong>{" "}
+          {sumOk ? "· 100%예요" : "· 100%(±0.5%)가 되어야 점검할 수 있어요"}
+        </p>
+        <button
+          type="button"
+          onClick={submit}
+          disabled={pending}
+          className="rounded-lg bg-emerald-700 px-6 py-3 font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
+        >
+          {pending ? "점검 중…" : "점검하기"}
+        </button>
+      </section>
+
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

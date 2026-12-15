@@ -23,6 +23,56 @@ describe("알레르기 대조", () => {
   });
 });
 
+describe("식품첨가물", () => {
+  it("잔탄검은 기준표 원료로 인식하고 당류는 0, 나머지 값은 데이터 없음으로 둔다", () => {
+    const result = analyze(
+      [
+        { name: "정제수", ratio: 99.7, pricePerKg: 0 },
+        { name: "잔탄검", ratio: 0.3, pricePerKg: null },
+      ],
+      "beverage",
+    );
+    expect(result.rows[1].source).toBe("기준표");
+    expect(result.missing.sugars).toEqual([]);
+    expect(result.missing.kcal).toEqual(["잔탄검"]);
+    expect(result.sugar.label).toBe("무당");
+    const labeling = checkLabeling(result, "");
+    expect(labeling.checks.some((c) => c.detail.includes("증점제(잔탄검)"))).toBe(true);
+  });
+});
+
+describe("공식 전체 목록·당 기여·알레르기 오판", () => {
+  it("공식 식품명으로 넣은 원물도 계산하고, 원료별 당 기여를 보여 준다", () => {
+    const result = analyze(
+      [
+        { name: "배_신고_생것", ratio: 10, pricePerKg: null },
+        { name: "배", ratio: 10, pricePerKg: null },
+        { name: "정제수", ratio: 80, pricePerKg: 0 },
+      ],
+      "beverage",
+    );
+    expect(result.rows[0].source).toBe("기준표");
+    expect(result.rows[0].sugarPer100).toBeCloseTo(9.81);
+    expect(result.rows[0].sugarContribution).toBeCloseTo(0.981);
+    expect(result.rows[1].sugarPer100).toBeCloseTo(8.3);
+    const sum = result.rows.reduce((a, r) => a + (r.sugarContribution ?? 0), 0);
+    expect(sum).toBeCloseTo(result.nutrition.sugars, 3);
+  });
+
+  it("농축액은 예상값으로 계산하고 출처에 예상값이라고 적는다", () => {
+    const result = analyze([{ name: "사과농축액", ratio: 100, pricePerKg: null }], "food");
+    expect(result.rows[0].sourceDetail).toMatch(/^예상값/);
+    expect(result.nutrition.sugars).toBeGreaterThan(40);
+  });
+
+  it("이름이 비슷한 원물을 알레르기로 잘못 잡지 않는다", () => {
+    for (const name of ["둥굴레차_추출", "돼지감자_생것", "귤_온주밀감_생것", "병아리콩_수입산(인도산)_말린것", "호두유", "염소고기_생것", "상추_버터헤드_청쌍추_생것"]) {
+      const hits = matchAllergens(name).filter((a) => a !== "호두");
+      expect(hits, name).toEqual([]);
+    }
+  });
+});
+
 describe("건강식품 안내", () => {
   const healthFood = analyze([{ name: "홍삼", ratio: 100, pricePerKg: null }], "health");
   it("건강식품을 고르면 건강기능식품 오인 주의 안내가 나온다", () => {

@@ -8,18 +8,11 @@ import {
   type NutrientKey,
   type Nutrients,
 } from "@/lib/ingredients";
+import { findOfficial } from "@/lib/nutrition-db";
 
-/**
- * 제품 형태. 건강식품은 식약처가 기능성을 인정한 "건강기능식품"이 아니면 법적으로 일반식품이라,
- * 무당·저당 판정은 일반 식품과 같은 100g 기준을 쓴다.
- */
-export type ProductType = "food" | "health" | "beverage";
+import { PRODUCT_TYPE_LABELS, type ProductType } from "@/lib/product-type";
 
-export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
-  food: "일반 식품",
-  health: "건강식품",
-  beverage: "음료",
-};
+export { PRODUCT_TYPE_LABELS, type ProductType };
 
 /** 당류 기준을 고를 때 쓰는 구분 (건강식품은 일반 식품 기준) */
 function sugarBasis(productType: ProductType): "food" | "beverage" {
@@ -51,6 +44,10 @@ export type AnalysisResult = {
     isSweetener: boolean;
     /** 기준표 원료일 때 값의 출처 (예: "공식: 농촌진흥청 (도라지_뿌리_생것)") */
     sourceDetail?: string;
+    /** 원료 100g에 든 당류(g). 값이 없으면 null(데이터 없음) */
+    sugarPer100: number | null;
+    /** 이 원료가 제품 100g(ml)에 보태는 당류(g) = 원료 당류 × 비율. 값이 없으면 null */
+    sugarContribution: number | null;
   }[];
   /** 제품 100g(음료는 100ml)당 영양성분 */
   nutrition: Nutrients;
@@ -112,7 +109,8 @@ export function analyze(rows: RowInput[], productType: ProductType): AnalysisRes
 
   for (const row of rows) {
     const share = row.ratio / 100;
-    const found = findIngredient(row.name);
+    // 짧은 이름 기준표에서 먼저 찾고, 없으면 공식 전체 목록에서 공식 식품명으로 찾는다.
+    const found = findIngredient(row.name) ?? findOfficial(row.name);
     const manualValues = row.manual ?? {};
     const hasManual = NUTRIENT_KEYS.some((k) => typeof manualValues[k] === "number");
 
@@ -138,7 +136,11 @@ export function analyze(rows: RowInput[], productType: ProductType): AnalysisRes
       missingPrice.push(row.name);
     }
 
+    const rowSugar = found ? found.per100g.sugars : manualValues.sugars;
+    const sugarPer100 = typeof rowSugar === "number" && Number.isFinite(rowSugar) ? rowSugar : null;
     resultRows.push({
+      sugarPer100,
+      sugarContribution: sugarPer100 === null ? null : round(sugarPer100 * share, 4),
       name: found?.name ?? row.name,
       ratio: row.ratio,
       source,

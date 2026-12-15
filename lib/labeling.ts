@@ -5,6 +5,7 @@
 // 판단마다 근거(법령·고시 이름)를 붙이고, 기준표로 판단할 수 없으면 "확인 필요"로 남긴다.
 import rules from "@/data/labeling.json";
 import type { AnalysisResult } from "@/lib/calc";
+import { findIngredient } from "@/lib/ingredients";
 
 export type CheckLevel = "경고" | "안내" | "확인 필요";
 
@@ -152,6 +153,20 @@ export function checkLabeling(analysis: AnalysisResult, claimText: string): Labe
       title: "감미료를 넣은 저당 식품의 혈당 관련 표시는 제한될 예정이에요",
       detail: "2028-01-01부터 감미료를 넣은 저당 식품에 식후 혈당 관련 기능성 표시를 하는 것이 제한될 예정이에요.",
       basis: b.glucoseClaim,
+    });
+  }
+
+  // 식품첨가물: 증점제처럼 원재료명에 용도를 함께 적어야 할 수 있는 첨가물을 안내한다.
+  const additiveRows = analysis.rows
+    .map((row) => ({ name: row.name, use: findIngredient(row.name)?.additive }))
+    .filter((r): r is { name: string; use: string } => Boolean(r.use));
+  if (additiveRows.length > 0) {
+    const examples = additiveRows.map((r) => `${r.use}(${r.name})`).join(", ");
+    checks.push({
+      level: "확인 필요",
+      title: "식품첨가물은 용도와 이름을 함께 적어야 할 수 있어요",
+      detail: `넣은 첨가물: ${examples}. 증점제처럼 원재료명에 용도를 함께 적어야 하는 첨가물인지, 사용량 기준은 맞는지 표시기준과 식품첨가물 기준 원문으로 확인하세요.`,
+      basis: b.additiveUse,
     });
   }
 

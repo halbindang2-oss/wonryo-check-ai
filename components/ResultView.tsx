@@ -6,7 +6,8 @@ import { useSyncExternalStore } from "react";
 import type { AnalyzeResponse } from "@/app/check/actions";
 import { LabelingView } from "@/components/LabelingView";
 import { PredictionPanel } from "@/components/PredictionPanel";
-import { PRODUCT_TYPE_LABELS, type SugarLabel } from "@/lib/calc";
+import type { SugarLabel } from "@/lib/calc";
+import { PRODUCT_TYPE_LABELS } from "@/lib/product-type";
 import { INGREDIENT_SOURCE, NUTRIENT_KEYS, NUTRIENT_LABELS } from "@/lib/ingredients";
 import { readSession, RESULT_KEY } from "@/lib/session-store";
 
@@ -26,6 +27,9 @@ function formatNumber(value: number, digits = 1) {
 type OkResponse = Extract<AnalyzeResponse, { ok: true }>;
 
 /** 결과 맨 위 "한눈에 보기": 먼저 봐야 할 것만 모아 10분 안에 훑을 수 있게 한다. */
+const round1 = (v: number) => Math.round(v * 10) / 10;
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
 function SummaryBar({ response }: { response: OkResponse }) {
   const { result, labeling } = response;
   const warnings = labeling?.checks.filter((c) => c.level === "경고").length ?? 0;
@@ -214,6 +218,8 @@ export function ResultView() {
               <tr className="text-left text-xs text-zinc-500">
                 <th className="pb-2 font-medium">원료</th>
                 <th className="pb-2 text-right font-medium">비율</th>
+                <th className="pb-2 text-right font-medium">원료 당류 (100g당)</th>
+                <th className="pb-2 text-right font-medium">제품에 보태는 당류</th>
                 <th className="pb-2 text-right font-medium">영양값 출처</th>
               </tr>
             </thead>
@@ -225,6 +231,17 @@ export function ResultView() {
                     {row.isSweetener && <span className="ml-1 text-xs text-sky-700">감미료</span>}
                   </td>
                   <td className="py-2 text-right text-zinc-700">{row.ratio}%</td>
+                  {/* 당류 값이 없으면 0이 아니라 "데이터 없음"으로 보여 준다 */}
+                  <td className="py-2 text-right text-zinc-700">
+                    {row.sugarPer100 == null ? <span className="text-xs text-amber-700">데이터 없음</span> : `${round1(row.sugarPer100)} g`}
+                  </td>
+                  <td className="py-2 text-right font-medium text-zinc-900">
+                    {row.sugarContribution == null ? (
+                      <span className="text-xs font-normal text-amber-700">데이터 없음</span>
+                    ) : (
+                      `${round2(row.sugarContribution)} g`
+                    )}
+                  </td>
                   <td
                     className={`py-2 text-right text-xs ${
                       row.source === "데이터 없음" ? "text-amber-700" : "text-zinc-500"
@@ -236,6 +253,10 @@ export function ResultView() {
               ))}
             </tbody>
           </table>
+          <p className="mt-2 text-xs text-zinc-500">
+            &quot;제품에 보태는 당류&quot;는 원료 당류 × 비율이에요. 모두 더하면 제품 {result.sugar.unit}당 당류가 돼요.
+            예상값·참고값 원료는 실제 규격서 값으로 바꿔 넣으면 더 정확해요.
+          </p>
         </div>
         </div>
 

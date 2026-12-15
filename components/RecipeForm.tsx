@@ -13,6 +13,25 @@ import {
   type NutrientKey,
 } from "@/lib/ingredients";
 import { DRAFT_KEY, readSession, RESULT_KEY, writeSession } from "@/lib/session-store";
+// 공식 원물 전체 목록의 이름만 (영양값은 서버에서 계산)
+import OFFICIAL_NAMES from "@/data/nutrition-names.json";
+
+const squash = (s: string) => s.replace(/\s+/g, "").toLowerCase();
+const OFFICIAL_LIST = OFFICIAL_NAMES as [string, number | null][];
+/** 공식 이름 → 100g당 당류 (없으면 null) */
+const OFFICIAL_SUGAR = new Map(OFFICIAL_LIST.map(([n, s]) => [squash(n), s]));
+
+/** 당류 미리보기 문구. 값이 없으면 0이 아니라 "데이터 없음"으로 보여 준다. */
+function sugarText(sugar: number | null | undefined) {
+  return typeof sugar === "number" ? `당류 ${sugar}g/100g` : "당류 데이터 없음";
+}
+
+/** 공식 목록에서 입력한 글자가 들어간 이름을 최대 limit개 찾는다. (예: "도라지" → 도라지_뿌리_생것 …) */
+function suggestOfficial(text: string, limit = 6): [string, number | null][] {
+  const words = text.split(/[\s_,]+/).map(squash).filter(Boolean);
+  if (words.length === 0) return [];
+  return OFFICIAL_LIST.filter(([n]) => words.every((w) => squash(n).includes(w))).slice(0, limit);
+}
 
 type RowDraft = {
   id: number;
@@ -217,12 +236,17 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
           {INGREDIENTS.map((item) => (
             <option key={item.id} value={item.name} />
           ))}
+          {OFFICIAL_LIST.map(([name]) => (
+            <option key={`o-${name}`} value={name} />
+          ))}
         </datalist>
 
         <div className="flex flex-col gap-3">
           {draft.rows.map((row) => {
             const found = row.name.trim() ? findIngredient(row.name) : undefined;
-            const needsManual = row.name.trim() !== "" && !found;
+            const isOfficial = !found && row.name.trim() !== "" && OFFICIAL_SUGAR.has(squash(row.name));
+            const needsManual = row.name.trim() !== "" && !found && !isOfficial;
+            const suggestions = needsManual ? suggestOfficial(row.name) : [];
             return (
               <div key={row.id} className="flex flex-col gap-2">
                 <div className="grid grid-cols-[1fr_7rem_9rem_2.5rem] items-center gap-2">
@@ -261,10 +285,31 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                 </div>
                 {found && (
                   <p className="pl-1 text-xs text-emerald-700">
-                    기준표 원료: {found.name}
+                    기준표 원료: {found.name} · {sugarText(found.per100g.sugars)}
+                    {found.source.type === "예상값" && <span className="text-amber-700"> (예상값)</span>}
                     {found.isSweetener && " · 대체감미료"}
                     {found.note && <span className="text-zinc-500"> · {found.note}</span>}
                   </p>
+                )}
+                {isOfficial && (
+                  <p className="pl-1 text-xs text-emerald-700">
+                    공식 원물 목록(농촌진흥청·식약처): {row.name.trim()} · {sugarText(OFFICIAL_SUGAR.get(squash(row.name)))}
+                  </p>
+                )}
+                {suggestions.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 pl-1 text-xs">
+                    <span className="text-zinc-500">공식 목록에 이런 원물이 있어요:</span>
+                    {suggestions.map(([name, sugar]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => updateRow(row.id, { name })}
+                        className="rounded-full border border-emerald-300 px-2 py-0.5 text-emerald-800 hover:bg-emerald-50"
+                      >
+                        {name} <span className="text-zinc-500">({sugarText(sugar)})</span>
+                      </button>
+                    ))}
+                  </div>
                 )}
                 {needsManual && (
                   <div className="rounded-lg bg-amber-50 p-3">

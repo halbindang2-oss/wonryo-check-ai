@@ -1538,19 +1538,20 @@
       "per100g": {
         "kcal": 362,
         "carbs": 61.3,
-        "sugars": null,
+        "sugars": 6.3,
         "sugarAlcohol": 0,
         "protein": 8.5,
         "fat": 13.5,
         "sodium": 4
       },
       "source": {
-        "type": "공식",
-        "name": "농촌진흥청 국가표준식품성분표",
+        "type": "예상값",
+        "name": "공식 오미자_말린것 + 당류는 논문값(6.33g)",
         "foodName": "오미자_말린것",
         "foodCode": "R108-073000002-0000",
         "dataDate": "2025-12-23"
-      }
+      },
+      "note": "당류만 논문값: 말린 오미자 총 유리당 3.73~6.33g/100g(건조방법을 달리한 오미자의 품질특성). 무당 판정을 안전하게 하려고 높은 값을 썼어요. 나머지 영양값은 공식 오미자_말린것 값이에요."
     },
     {
       "id": "soy-protein-isolate",
@@ -2587,6 +2588,118 @@
       "source": {
         "type": "예상값",
         "name": "공식 귤_착즙 값 × 65Brix 환산"
+      }
+    },
+    {
+      "id": "sukjihwang",
+      "name": "숙지황",
+      "aliases": [
+        "숙지황분말",
+        "찐지황"
+      ],
+      "isSweetener": false,
+      "note": "숙지황 분말의 환원당 6.06%(지황 및 숙지황 분말의 품질 및 항산화 특성). 찌고 말리는 동안 자당이 포도당·과당으로 바뀌어요. 산지·증숙 횟수에 따라 실제 당류는 더 높을 수 있어요.",
+      "per100g": {
+        "kcal": null,
+        "carbs": null,
+        "sugars": 6.1,
+        "sugarAlcohol": null,
+        "protein": null,
+        "fat": null,
+        "sodium": null
+      },
+      "source": {
+        "type": "예상값",
+        "name": "논문값: 숙지황 분말 환원당 6.06%"
+      }
+    },
+    {
+      "id": "hwanggi",
+      "name": "황기",
+      "aliases": [
+        "황기뿌리"
+      ],
+      "isSweetener": false,
+      "note": "황기 뿌리 자당 10.9% 이상, 포도당 1.0~2.6%, 과당 0.9~2.3%(J. Chromatogr. A, 황기 당류 분석). 산지마다 달라요.",
+      "per100g": {
+        "kcal": null,
+        "carbs": null,
+        "sugars": 14,
+        "sugarAlcohol": null,
+        "protein": null,
+        "fat": null,
+        "sodium": null
+      },
+      "source": {
+        "type": "예상값",
+        "name": "논문값: 자당 10.9% + 포도당·과당 약 3%"
+      }
+    },
+    {
+      "id": "gamcho",
+      "name": "감초",
+      "aliases": [
+        "감초뿌리"
+      ],
+      "isSweetener": false,
+      "note": "감초 뿌리 수용성 당(포도당·자당·만니톨) 5~15%, 자당은 최대 18%(EMA 감초 평가 보고서). 중간값 10%로 잡았어요.",
+      "per100g": {
+        "kcal": null,
+        "carbs": null,
+        "sugars": 10,
+        "sugarAlcohol": null,
+        "protein": null,
+        "fat": null,
+        "sodium": null
+      },
+      "source": {
+        "type": "예상값",
+        "name": "논문값: 수용성 당 5~15% 중간값"
+      }
+    },
+    {
+      "id": "danggwi",
+      "name": "당귀",
+      "aliases": [
+        "참당귀",
+        "당귀뿌리"
+      ],
+      "isSweetener": false,
+      "note": "참당귀 자당 29.27g/100g(참당귀의 유리당 함량 특성). 다른 연구는 0.3~0.4%로 보고해 차이가 커요. 무당 판정을 안전하게 하려고 높은 값을 썼어요. 규격서 값이 있으면 그 값을 넣어 주세요.",
+      "per100g": {
+        "kcal": null,
+        "carbs": null,
+        "sugars": 29.3,
+        "sugarAlcohol": null,
+        "protein": null,
+        "fat": null,
+        "sodium": null
+      },
+      "source": {
+        "type": "예상값",
+        "name": "논문값: 참당귀 자당 29.27g/100g"
+      }
+    },
+    {
+      "id": "maekmundong",
+      "name": "맥문동",
+      "aliases": [
+        "맥문동뿌리"
+      ],
+      "isSweetener": false,
+      "note": "생 맥문동 자당 1.42%, 포도당 0.66%, 과당 0.81%(건조처리에 따른 맥문동의 품질학적 특성). 올리고당(약 23%)은 표시 당류에 들어가지 않아 뺐어요.",
+      "per100g": {
+        "kcal": null,
+        "carbs": null,
+        "sugars": 2.9,
+        "sugarAlcohol": null,
+        "protein": null,
+        "fat": null,
+        "sodium": null
+      },
+      "source": {
+        "type": "예상값",
+        "name": "논문값: 자당 1.42 + 포도당 0.66 + 과당 0.81%"
       }
     }
   ]

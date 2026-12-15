@@ -65,6 +65,26 @@ describe("공식 전체 목록·당 기여·알레르기 오판", () => {
     expect(result.nutrition.sugars).toBeGreaterThan(40);
   });
 
+  it("한약재는 논문 기반 당류 예상값으로 계산하고, 다른 영양값은 데이터 없음으로 둔다", () => {
+    const result = analyze(
+      [
+        { name: "정제수", ratio: 95, pricePerKg: null },
+        { name: "숙지황", ratio: 3, pricePerKg: null },
+        { name: "황기", ratio: 2, pricePerKg: null },
+      ],
+      "beverage",
+    );
+    const sjh = result.rows.find((r) => r.name === "숙지황")!;
+    expect(sjh.sugarPer100).toBe(6.1);
+    expect(sjh.sourceDetail).toMatch(/^예상값/);
+    // 숙지황 6.1×3% + 황기 14×2% = 0.183 + 0.28 = 0.463
+    expect(result.nutrition.sugars).toBeCloseTo(0.463, 3);
+    expect(result.missing.kcal).toContain("숙지황");
+    // 오미자는 공식 영양값 + 당류만 논문값
+    const omija = analyze([{ name: "오미자", ratio: 100, pricePerKg: null }], "food");
+    expect(omija.rows[0].sugarPer100).toBe(6.3);
+  });
+
   it("이름이 비슷한 원물을 알레르기로 잘못 잡지 않는다", () => {
     for (const name of ["둥굴레차_추출", "돼지감자_생것", "귤_온주밀감_생것", "병아리콩_수입산(인도산)_말린것", "호두유", "염소고기_생것", "상추_버터헤드_청쌍추_생것"]) {
       const hits = matchAllergens(name).filter((a) => a !== "호두");

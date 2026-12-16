@@ -30,6 +30,8 @@ type OkResponse = Extract<AnalyzeResponse, { ok: true }>;
 /** 결과 맨 위 "한눈에 보기": 먼저 봐야 할 것만 모아 10분 안에 훑을 수 있게 한다. */
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const round2 = (v: number) => Math.round(v * 100) / 100;
+// 배합 비율은 소수점 3자리까지 (감미료처럼 아주 적게 넣는 원료도 보이게)
+const round3 = (v: number) => Math.round(v * 1000) / 1000;
 
 function SummaryBar({ response }: { response: OkResponse }) {
   const { result, labeling } = response;
@@ -154,7 +156,7 @@ export function ResultView() {
       <p className="text-sm text-zinc-500">
         {response.request?.foodCategory ? `${response.request.foodCategory}${response.request.foodProduct ? ` (${response.request.foodProduct})` : ""} · ` : ""}
         {productName} · {PRODUCT_TYPE_LABELS[result.productType] ?? "일반 식품"} · 원료{" "}
-        {result.rows.length}개 · 비율 합계 {result.ratioSum}%
+        {result.rows.length}개 · 비율 합계 {round3(result.ratioSum)}%
       </p>
 
       <SummaryBar response={response} />
@@ -250,7 +252,7 @@ export function ResultView() {
                     {row.name}
                     {row.isSweetener && <span className="ml-1 text-xs text-sky-700">감미료</span>}
                   </td>
-                  <td className="py-2 text-right text-zinc-700">{row.ratio}%</td>
+                  <td className="py-2 text-right text-zinc-700">{round3(row.ratio)}%</td>
                   {/* 당류 값이 없으면 0이 아니라 "데이터 없음"으로 보여 준다 */}
                   <td className="hidden py-2 text-right text-zinc-700 sm:table-cell">
                     {row.sugarPer100 == null ? <span className="text-xs text-amber-700">데이터 없음</span> : `${round1(row.sugarPer100)} g`}

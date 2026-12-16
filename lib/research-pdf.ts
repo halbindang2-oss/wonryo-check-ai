@@ -291,7 +291,7 @@ export async function buildLogPdf(response: OkResponse, extras: LogExtras, fonts
     result.rows.map((row) => [
       { text: row.name, bold: true },
       extras.weights?.[row.name] !== undefined ? String(extras.weights[row.name]) : "-",
-      String(r(row.ratio)),
+      String(r(row.ratio, 3)),
       row.sugarPer100 == null ? "데이터 없음" : String(r(row.sugarPer100, 2)),
       row.sugarContribution == null ? "데이터 없음" : String(r(row.sugarContribution, 3)),
       { text: row.sourceDetail ?? row.source, color: COLOR.muted },
@@ -301,7 +301,7 @@ export async function buildLogPdf(response: OkResponse, extras: LogExtras, fonts
       align: ["left", "right", "right", "right", "right", "left"],
     },
   );
-  if (totalWeight) w.text(`전체 중량 ${r(totalWeight)} g`, { size: 10, bold: true });
+  if (totalWeight) w.text(`전체 중량 ${r(totalWeight, 3)} g`, { size: 10, bold: true });
 
   // ── 영양성분 ──
   w.heading(`영양성분 (${unit}당)`);

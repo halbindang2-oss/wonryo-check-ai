@@ -98,13 +98,13 @@ export function buildLogMarkdown(response: OkResponse, extras: LogExtras, date =
   for (const row of result.rows) {
     const w = extras.weights?.[row.name];
     lines.push(
-      `| ${row.name} | ${w ?? "-"} | ${r(row.ratio)} | ${row.sugarPer100 == null ? "데이터 없음" : r(row.sugarPer100, 2)} | ${
+      `| ${row.name} | ${w ?? "-"} | ${r(row.ratio, 3)} | ${row.sugarPer100 == null ? "데이터 없음" : r(row.sugarPer100, 2)} | ${
         row.sugarContribution == null ? "데이터 없음" : r(row.sugarContribution, 3)
       } | ${row.sourceDetail ?? row.source} |`,
     );
   }
   const totalWeight = extras.weights ? Object.values(extras.weights).reduce((a, b) => a + b, 0) : null;
-  if (totalWeight) lines.push("", `전체 중량: ${r(totalWeight)} g`);
+  if (totalWeight) lines.push("", `전체 중량: ${r(totalWeight, 3)} g`);
   lines.push("");
 
   lines.push(`## 영양성분 (${unit}당)`, "");
@@ -160,7 +160,7 @@ export function buildCsvRow(response: OkResponse, extras: LogExtras, detailFile:
   const { day, time } = stamp(date);
   const costs = costText(response, extras);
   const ingredients = result.rows
-    .map((row) => `${row.name} ${extras.weights?.[row.name] ?? r(row.ratio) + "%"}${extras.weights?.[row.name] !== undefined ? "g" : ""}`)
+    .map((row) => `${row.name} ${extras.weights?.[row.name] ?? r(row.ratio, 3) + "%"}${extras.weights?.[row.name] !== undefined ? "g" : ""}`)
     .join(" / ");
   const cells = [
     day,

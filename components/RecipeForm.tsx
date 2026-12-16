@@ -634,7 +634,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                     )}
                   </span>
                   <span aria-label="비율" className="order-5 col-span-1 text-right text-sm text-zinc-600 sm:order-none">
-                    {ratioOf(row) === null ? <span className="text-zinc-300">-</span> : `${fmt(ratioOf(row) ?? 0)}%`}
+                    {ratioOf(row) === null ? <span className="text-zinc-300">-</span> : `${fmt(ratioOf(row) ?? 0, 3)}%`}
                   </span>
                   <input
                     aria-label="1kg당 단가"
@@ -723,7 +723,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
             <h3 className="text-sm font-semibold text-zinc-800">내 배합 원가 · 로스율</h3>
             <div className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <div>
-                <p className="text-xs text-zinc-500">배합 전체 (투입 {fmt(totalWeight)} g)</p>
+                <p className="text-xs text-zinc-500">배합 전체 (투입 {fmt(totalWeight, 3)} g)</p>
                 <p className="text-lg font-semibold text-zinc-900">
                   {anyPrice ? `${costPrefix}${won(batchCost)}` : <span className="text-sm font-normal text-amber-700">계산 보류 (단가 없음)</span>}
                 </p>
@@ -793,7 +793,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                 </div>
                 {lossPct !== null && (
                   <p className="mt-1 text-xs text-zinc-400">
-                    투입 {fmt(totalWeight)}g − 로스 {estimatePartialPrefix}
+                    투입 {fmt(totalWeight, 3)}g − 로스 {estimatePartialPrefix}
                     {fmt(lossWeight, 0)}g = 완성 {fmt(finishedWeight, 0)}g
                   </p>
                 )}
@@ -801,7 +801,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                   <p className="text-xs text-zinc-400">규칙표 예상: {estimate.partial ? "최소 " : ""}{fmt(estimate.rate, 1)}%</p>
                 )}
                 {yieldWeight !== null && !yieldOk && (
-                  <p className="text-xs text-amber-700">완성량은 0보다 크고 투입 중량({fmt(totalWeight)}g) 이하로 넣어 주세요.</p>
+                  <p className="text-xs text-amber-700">완성량은 0보다 크고 투입 중량({fmt(totalWeight, 3)}g) 이하로 넣어 주세요.</p>
                 )}
               </div>
               <div>
@@ -950,7 +950,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
         <div className="flex min-w-0 flex-col items-start gap-0.5 sm:gap-2">
           <p className="text-sm text-zinc-700">
             <span className="sm:hidden">중량</span><span className="hidden sm:inline">전체 중량:</span>{" "}
-            <strong className="sm:text-lg">{fmt(totalWeight)} g</strong>
+            <strong className="sm:text-lg">{fmt(totalWeight, 3)} g</strong>
             {badWeight && filledRows.length > 0 && (
               <span className="text-xs text-amber-700"> · 중량을 넣지 않은 원료가 있어요</span>
             )}

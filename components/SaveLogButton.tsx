@@ -6,6 +6,7 @@ import { buildCsvRow, buildLogMarkdown, CSV_HEADER, safeFileName, stamp } from "
 import {
   canUseFolder,
   downloadText,
+  explainWriteError,
   LOG_FOLDER,
   LOG_INDEX_FILE,
   SUGGESTED_PARENT,
@@ -102,7 +103,7 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
         pdf = await makePdf();
         await writeLogFile(dir, pdfName, pdf);
       } catch (e) {
-        pdfError = e instanceof Error ? e.message : "알 수 없는 오류";
+        pdfError = explainWriteError(e);
       }
       const result = await saveToLogFolder({
         detailName,
@@ -114,10 +115,24 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
       setFolder(result.folder);
       if (pdf && !pdfError) showPdf(pdf, pdfName, win);
       else win?.close();
+      // 무엇이 저장됐고 무엇이 안 됐는지 하나씩 알려 준다.
+      const done: string[] = [];
+      const failed: string[] = [];
+      if (pdfError) failed.push(`PDF (${pdfError})`);
+      else done.push(pdfName);
+      if (result.detailError) failed.push(`메모 파일 (${result.detailError})`);
+      else done.push("메모 파일");
+      if (result.indexError) {
+        failed.push(
+          `${LOG_INDEX_FILE} (${result.indexError}). 이번 줄은 기억해 두었다가 다음에 "배합"을 누를 때 함께 붙여요 (지금 ${result.pending}줄 대기). 엑셀을 닫고 다시 눌러도 돼요`,
+        );
+      } else {
+        done.push(`${LOG_INDEX_FILE}에 ${result.added}줄 추가${result.added > 1 ? " (전에 못 붙인 줄 포함)" : ""}`);
+      }
       setMessage(
-        pdfError
-          ? { tone: "error", text: `PDF는 만들지 못했어요 (${pdfError}). 메모 파일(${detailName})과 ${LOG_INDEX_FILE}에는 기록했어요.` }
-          : { tone: "ok", text: `${result.folder} 폴더에 기록했어요: ${pdfName} · 메모 파일 · ${LOG_INDEX_FILE}에 한 줄 추가` },
+        failed.length === 0
+          ? { tone: "ok", text: `${result.folder} 폴더에 기록했어요: ${done.join(" · ")}` }
+          : { tone: "error", text: `${result.folder} 폴더에 저장: ${done.join(" · ") || "없음"}. 저장 못 함: ${failed.join(" / ")}` },
       );
       setMemo("");
     } catch (e) {
@@ -126,7 +141,7 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
       if (e instanceof DOMException && e.name === "AbortError") {
         setMessage({ tone: "error", text: "폴더를 고르지 않아 기록하지 않았어요." });
       } else {
-        setMessage({ tone: "error", text: `기록하지 못했어요. 폴더 권한을 확인하고 다시 눌러 주세요. (${e instanceof Error ? e.message : "알 수 없는 오류"})` });
+        setMessage({ tone: "error", text: `기록하지 못했어요. 폴더 권한을 확인하고 다시 눌러 주세요. (${explainWriteError(e)})` });
       }
     } finally {
       setBusy(false);

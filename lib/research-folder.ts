@@ -144,8 +144,42 @@ async function readText(dir: DirHandle, name: string): Promise<string | null> {
   }
 }
 
+// ── 목록에 아직 못 붙인 줄 (목록 파일이 엑셀에 열려 있는 등으로 쓰지 못했을 때) ──
+// 이 브라우저에만 잠시 두었다가, 다음에 목록을 쓸 수 있을 때 함께 붙인다. (기록이 빠지지 않게)
+const PENDING_KEY = "wonryo:pendingLogRows";
+
+function readPending(): string[] {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(PENDING_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePending(rows: string[]) {
+  try {
+    if (rows.length > 0) window.localStorage.setItem(PENDING_KEY, JSON.stringify(rows));
+    else window.localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // 기억하지 못해도 화면 안내로 알린다.
+  }
+}
+
+/** 파일을 못 쓴 이유를 쉬운 말로 */
+export function explainWriteError(e: unknown) {
+  const name = e instanceof DOMException ? e.name : "";
+  const msg = e instanceof Error ? e.message : String(e);
+  if (name === "NoModificationAllowedError" || name === "InvalidStateError" || /lock|in use|사용 중|being used/i.test(msg)) {
+    return "파일이 엑셀 등 다른 프로그램에 열려 있거나 OneDrive가 동기화 중이라 쓰지 못했어요";
+  }
+  if (name === "NotAllowedError" || name === "SecurityError") return "폴더 쓰기 권한이 없어요";
+  return msg || "알 수 없는 오류";
+}
+
 /**
- * 연구일지 폴더에 상세 파일 한 개를 새로 쓰고, 목록 CSV에 한 줄을 덧붙인다.
+ * 연구일지 폴더에 상세(메모) 파일 한 개를 새로 쓰고, 목록 CSV에 한 줄을 덧붙인다.
+ * 둘은 따로 쓴다: 하나가 실패해도 다른 하나는 저장되고, 목록에 못 붙인 줄은 다음 기록 때 함께 붙인다.
  * 엑셀에서 한글이 깨지지 않게 CSV 맨 앞에 BOM을 붙인다.
  */
 export async function saveToLogFolder(opts: {
@@ -156,13 +190,33 @@ export async function saveToLogFolder(opts: {
   /** 이미 연 폴더 (없으면 여기서 연다) */
   dir?: FileSystemDirectoryHandle;
   pick?: boolean;
-}): Promise<{ folder: string }> {
+}): Promise<{ folder: string; detailError: string | null; indexError: string | null; pending: number; added: number }> {
   const dir = (opts.dir as DirHandle | undefined) ?? (await openLogFolder(opts.pick ?? false));
-  await writeText(dir, opts.detailName, opts.detailText);
-  const old = await readText(dir, LOG_INDEX_FILE);
-  const body = old && old.trim() ? old.replace(/^﻿/, "").replace(/\s*$/, "") : opts.csvHeader;
-  await writeText(dir, LOG_INDEX_FILE, `﻿${body}\r\n${opts.csvRow}\r\n`);
-  return { folder: (await rememberedFolderName()) ?? dir.name };
+  let detailError: string | null = null;
+  try {
+    await writeText(dir, opts.detailName, opts.detailText);
+  } catch (e) {
+    detailError = explainWriteError(e);
+  }
+  // 목록: 전에 못 붙인 줄 + 이번 줄을 함께 붙인다.
+  const rows = [...readPending(), opts.csvRow];
+  let indexError: string | null = null;
+  try {
+    const old = await readText(dir, LOG_INDEX_FILE);
+    const body = old && old.trim() ? old.replace(/^﻿/, "").replace(/\s*$/, "") : opts.csvHeader;
+    await writeText(dir, LOG_INDEX_FILE, `﻿${body}\r\n${rows.join("\r\n")}\r\n`);
+    writePending([]);
+  } catch (e) {
+    indexError = explainWriteError(e);
+    writePending(rows);
+  }
+  return {
+    folder: (await rememberedFolderName()) ?? dir.name,
+    detailError,
+    indexError,
+    pending: indexError ? rows.length : 0,
+    added: indexError ? 0 : rows.length,
+  };
 }
 
 /** 폴더 저장이 안 되는 브라우저: 상세 파일을 내려받기로 저장한다. */

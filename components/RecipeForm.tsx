@@ -430,9 +430,28 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
   const lossLabel = lossSource === "완성량" ? "실측 완성량" : lossSource === "예상" ? "예상 로스율" : lossSource === "직접 입력" ? "직접 넣은 로스율" : "";
   // 예상 로스율인데 분류 못 한 원료가 있으면 실제 완성량은 더 적을 수 있다.
   const estimatePartialPrefix = lossSource === "예상" && estimate?.partial ? "최대 " : "";
+  // 빠지는 양(g) = 투입 중량 − 완성량
+  const lossWeight = totalWeight - finishedWeight;
+  // 로스율을 직접 넣으면 그 값을 바로 쓴다. (실측 완성량이 남아 있으면 지워서 직접 넣은 값이 이기게)
   const setLossRate = (value: string) => {
-    update({ ...draft, lossRate: value });
+    update({ ...draft, lossRate: value, yieldWeight: "" });
     writeSavedLoss(draft.foodCategory ?? "", value, draft.foodProduct ?? "");
+  };
+  // 완성량(실측)을 넣으면 로스율을 계산해 이 제품의 값으로도 기억한다.
+  const setYield = (value: string) => {
+    const y = toNumber(value);
+    const computed =
+      y !== null && y > 0 && totalWeight > 0 && y <= totalWeight
+        ? String(fmt(((totalWeight - y) / totalWeight) * 100, 1))
+        : draft.lossRate ?? "";
+    if (computed !== (draft.lossRate ?? "")) writeSavedLoss(draft.foodCategory ?? "", computed, draft.foodProduct ?? "");
+    update({ ...draft, yieldWeight: value, lossRate: computed });
+  };
+  // 로스 중량(g)을 넣으면 완성량 = 투입 − 로스 중량으로 보고 실측처럼 계산한다.
+  const setLossWeight = (value: string) => {
+    if (value.trim() === "") return setYield("");
+    const w = toNumber(value);
+    setYield(w === null ? value : String(fmt(totalWeight - w)));
   };
   const won = (v: number) => `${Math.round(v).toLocaleString("ko-KR")}원`;
   const costPrefix = missingPriceRows.length > 0 ? "최소 " : "";
@@ -718,62 +737,68 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
               </div>
               {/* 로스율: 제품 1개 원가 왼쪽. 완성량(실측) > 직접 입력 > 규칙표 예상 */}
               <div>
-                <div className="flex flex-wrap items-center gap-1 text-xs text-zinc-500">
-                  로스율
+                <p className="text-xs text-zinc-500">로스율</p>
+                {/* 큰 숫자: 지금 계산에 쓰는 로스율과 그 출처 (실측 > 직접 입력 > 규칙표 예상) */}
+                {lossPct !== null && (
+                  <p className="text-lg font-semibold text-zinc-900">
+                    {lossSource === "예상" && estimate?.partial ? "최소 " : ""}
+                    {fmt(lossPct, 1)}%{" "}
+                    <span
+                      className={`text-xs font-normal ${
+                        lossSource === "완성량" ? "text-emerald-700" : lossSource === "직접 입력" ? "text-violet-700" : "text-blue-700"
+                      }`}
+                    >
+                      {lossSource === "완성량" ? "실측" : lossSource === "직접 입력" ? "직접 입력" : "예상 (규칙표)"}
+                    </span>
+                  </p>
+                )}
+                {/* 세 칸은 서로 연결: 하나를 넣으면 나머지가 그에 맞춰 계산된다 */}
+                <div className="mt-1 flex flex-col gap-1 text-xs text-zinc-500">
                   <label className="flex items-center gap-1">
-                    · 완성량
+                    <span className="w-12 shrink-0">직접 입력</span>
+                    <input
+                      aria-label="로스율 직접 입력"
+                      inputMode="decimal"
+                      value={draft.lossRate ?? ""}
+                      onChange={(e) => setLossRate(e.target.value)}
+                      placeholder="로스율"
+                      className="w-20 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-sm text-zinc-900"
+                    />
+                    %
+                  </label>
+                  <label className="flex items-center gap-1">
+                    <span className="w-12 shrink-0">로스 중량</span>
+                    <input
+                      aria-label="로스 중량"
+                      inputMode="decimal"
+                      value={yieldOk ? String(fmt(totalWeight - (yieldWeight ?? 0))) : ""}
+                      onChange={(e) => setLossWeight(e.target.value)}
+                      placeholder={lossPct !== null ? fmt(lossWeight, 0).toString() : "g"}
+                      className="w-20 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-sm text-zinc-900"
+                    />
+                    g
+                  </label>
+                  <label className="flex items-center gap-1">
+                    <span className="w-12 shrink-0">완성량</span>
                     <input
                       aria-label="완성량"
                       inputMode="decimal"
                       value={draft.yieldWeight ?? ""}
-                      onChange={(e) => {
-                        // 완성량으로 계산한 로스율도 이 제품의 값으로 기억해 다음 배합에 미리 채운다.
-                        const y = toNumber(e.target.value);
-                        const computed =
-                          y !== null && y > 0 && totalWeight > 0 && y <= totalWeight
-                            ? String(fmt(((totalWeight - y) / totalWeight) * 100, 1))
-                            : draft.lossRate ?? "";
-                        if (computed !== (draft.lossRate ?? "")) writeSavedLoss(draft.foodCategory ?? "", computed, draft.foodProduct ?? "");
-                        update({ ...draft, yieldWeight: e.target.value, lossRate: computed });
-                      }}
-                      placeholder="g"
-                      className="w-16 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs text-zinc-900"
+                      onChange={(e) => setYield(e.target.value)}
+                      placeholder={lossPct !== null ? fmt(finishedWeight, 0).toString() : "g"}
+                      className="w-20 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-sm text-zinc-900"
                     />
                     g
                   </label>
                 </div>
-                {yieldOk ? (
-                  <>
-                    <p className="text-lg font-semibold text-zinc-900">
-                      {fmt(lossPct ?? 0, 1)}% <span className="text-xs font-normal text-emerald-700">실측</span>
-                    </p>
-                    <p className="text-xs text-zinc-400">
-                      ({fmt(totalWeight)} − {fmt(yieldWeight ?? 0)}) ÷ {fmt(totalWeight)}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    {lossSource === "예상" && estimate && (
-                      <p className="text-lg font-semibold text-zinc-900">
-                        {estimate.partial ? "최소 " : ""}
-                        {fmt(estimate.rate, 1)}% <span className="text-xs font-normal text-blue-700">예상 (규칙표)</span>
-                      </p>
-                    )}
-                    <label className="mt-1 flex items-center gap-1">
-                      <input
-                        aria-label="로스율"
-                        inputMode="decimal"
-                        value={draft.lossRate ?? ""}
-                        onChange={(e) => setLossRate(e.target.value)}
-                        placeholder={estimate ? "직접 입력하면 우선" : "직접 입력"}
-                        className="w-24 rounded border border-zinc-300 bg-white px-1.5 py-1 text-sm text-zinc-900 sm:w-32"
-                      />
-                      <span className="text-sm text-zinc-700">%</span>
-                    </label>
-                    {lossSource === "직접 입력" && estimate && (
-                      <p className="text-xs text-zinc-400">규칙표 예상: {estimate.partial ? "최소 " : ""}{fmt(estimate.rate, 1)}%</p>
-                    )}
-                  </>
+                {lossPct !== null && (
+                  <p className="mt-1 text-xs text-zinc-400">
+                    투입 {fmt(totalWeight)}g − 로스 {estimatePartialPrefix}
+                    {fmt(lossWeight, 0)}g = 완성 {fmt(finishedWeight, 0)}g
+                  </p>
+                )}
+                {lossSource !== "예상" && estimate && (
+                  <p className="text-xs text-zinc-400">규칙표 예상: {estimate.partial ? "최소 " : ""}{fmt(estimate.rate, 1)}%</p>
                 )}
                 {yieldWeight !== null && !yieldOk && (
                   <p className="text-xs text-amber-700">완성량은 0보다 크고 투입 중량({fmt(totalWeight)}g) 이하로 넣어 주세요.</p>

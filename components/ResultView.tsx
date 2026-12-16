@@ -150,7 +150,7 @@ export function ResultView() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       <p className="text-sm text-zinc-500">
         {response.request?.foodCategory ? `${response.request.foodCategory}${response.request.foodProduct ? ` (${response.request.foodProduct})` : ""} · ` : ""}
         {productName} · {PRODUCT_TYPE_LABELS[result.productType] ?? "일반 식품"} · 원료{" "}
@@ -160,30 +160,30 @@ export function ResultView() {
       <SummaryBar response={response} />
 
       {/* 맨 위: 판정 배지와 원가 */}
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
           <p className="text-sm text-zinc-500">당류 판정</p>
-          <div className="mt-2 flex items-center gap-3">
-            <span className={`rounded-full px-4 py-1.5 text-lg font-semibold ${BADGE[sugar.label]}`}>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className={`rounded-full px-3 py-1 font-semibold sm:px-4 sm:py-1.5 sm:text-lg ${BADGE[sugar.label]}`}>
               {sugar.label}
             </span>
-            <span className="text-zinc-700">
+            <span className="text-sm text-zinc-700 sm:text-base">
               당류 {sugar.label === "판정 보류" ? "최소 " : ""}
               {formatNumber(sugar.value)}g / {sugar.unit}
             </span>
           </div>
-          <p className="mt-2 text-sm text-zinc-600">{sugar.reason}</p>
+          <p className="mt-2 text-xs text-zinc-600 sm:text-sm">{sugar.reason}</p>
           {result.productType === "beverage" && (
             <p className="mt-1 text-xs text-zinc-400">음료는 비중을 1(100g = 100ml)로 가정해 계산했어요.</p>
           )}
         </div>
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-sm text-zinc-500">원가 (제품 1kg당{lossRate ? `, 로스율 ${formatNumber(lossRate, 1)}%${lossLabel ? `(${lossLabel})` : ""} 반영` : ""})</p>
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+          <p className="text-xs text-zinc-500 sm:text-sm">원가 (제품 1kg당{lossRate ? `, 로스율 ${formatNumber(lossRate, 1)}%${lossLabel ? `(${lossLabel})` : ""} 반영` : ""})</p>
           {cost.missingPrice.length === result.rows.length ? (
-            <p className="mt-2 text-lg text-zinc-500">단가를 넣은 원료가 없어 계산하지 않았어요.</p>
+            <p className="mt-2 text-sm text-zinc-500 sm:text-lg">단가를 넣은 원료가 없어 계산하지 않았어요.</p>
           ) : (
             <>
-              <p className="mt-2 text-2xl font-semibold text-zinc-900">
+              <p className="mt-2 text-xl font-semibold text-zinc-900 sm:text-2xl">
                 {cost.missingPrice.length > 0 ? "최소 " : ""}
                 {formatNumber(lossRate ? cost.perKg / (1 - lossRate / 100) : cost.perKg, 0)}원
               </p>
@@ -203,7 +203,7 @@ export function ResultView() {
       <section className="grid items-start gap-4 lg:grid-cols-2">
         {/* 왼쪽: 영양성분표와 원료 목록 */}
         <div className="flex flex-col gap-4">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
           <h2 className="font-semibold text-zinc-900">영양성분 ({unitLabel}당)</h2>
           <table className="mt-3 w-full text-sm">
             <tbody>
@@ -231,16 +231,16 @@ export function ResultView() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
           <h2 className="font-semibold text-zinc-900">원료 목록</h2>
           <table className="mt-3 w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-zinc-500">
                 <th className="pb-2 font-medium">원료</th>
                 <th className="pb-2 text-right font-medium">비율</th>
-                <th className="pb-2 text-right font-medium">원료 당류 (100g당)</th>
+                <th className="hidden pb-2 text-right font-medium sm:table-cell">원료 당류 (100g당)</th>
                 <th className="pb-2 text-right font-medium">제품에 보태는 당류</th>
-                <th className="pb-2 text-right font-medium">영양값 출처</th>
+                <th className="hidden pb-2 text-right font-medium sm:table-cell">영양값 출처</th>
               </tr>
             </thead>
             <tbody>
@@ -252,7 +252,7 @@ export function ResultView() {
                   </td>
                   <td className="py-2 text-right text-zinc-700">{row.ratio}%</td>
                   {/* 당류 값이 없으면 0이 아니라 "데이터 없음"으로 보여 준다 */}
-                  <td className="py-2 text-right text-zinc-700">
+                  <td className="hidden py-2 text-right text-zinc-700 sm:table-cell">
                     {row.sugarPer100 == null ? <span className="text-xs text-amber-700">데이터 없음</span> : `${round1(row.sugarPer100)} g`}
                   </td>
                   <td className="py-2 text-right font-medium text-zinc-900">
@@ -263,7 +263,7 @@ export function ResultView() {
                     )}
                   </td>
                   <td
-                    className={`py-2 text-right text-xs ${
+                    className={`hidden py-2 text-right text-xs sm:table-cell ${
                       row.source === "데이터 없음" ? "text-amber-700" : "text-zinc-500"
                     }`}
                   >

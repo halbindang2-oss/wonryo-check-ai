@@ -136,7 +136,7 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
   const predictionReady = Boolean(readJson<{ outcome: PredictResponse }>(PREDICTION_KEY)?.outcome.ok);
 
   return (
-    <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+    <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex-1">
           <h2 className="font-semibold text-emerald-900">이 배합으로 만들기 · 연구일지 기록</h2>

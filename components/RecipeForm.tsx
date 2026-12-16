@@ -499,9 +499,9 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
     "w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 outline-none focus:border-emerald-600";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* 위: 식품유형, 제품 이름과 형태 */}
-      <section className="grid gap-4 rounded-2xl border border-zinc-200 bg-white p-5 sm:grid-cols-[2fr_1fr]">
+      <section className="grid gap-4 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-[2fr_1fr] sm:p-5">
         {/* 왼쪽: 제품 이름, 그 밑에 식품유형과 만들 제품 */}
         <FoodTypePicker draft={draft} update={update} inputClass={inputClass} />
         <fieldset className="flex flex-col gap-1 text-sm text-zinc-700">
@@ -509,14 +509,14 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
           <div className="flex gap-2">
             {(
               [
-                ["food", "일반 식품 (100g 기준)"],
-                ["health", "건강식품 (100g 기준)"],
-                ["beverage", "음료 (100ml 기준)"],
+                ["food", "일반 식품", "100g 기준"],
+                ["health", "건강식품", "100g 기준"],
+                ["beverage", "음료", "100ml 기준"],
               ] as const
-            ).map(([value, label]) => (
+            ).map(([value, label, unit]) => (
               <label
                 key={value}
-                className={`flex-1 cursor-pointer rounded-lg border px-3 py-2 text-center ${
+                className={`flex-1 cursor-pointer rounded-lg border px-2 py-2 text-center text-xs sm:px-3 sm:text-sm ${
                   draft.productType === value
                     ? "border-emerald-600 bg-emerald-50 text-emerald-800"
                     : "border-zinc-300"
@@ -531,6 +531,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                   className="sr-only"
                 />
                 {label}
+                <span className="block text-[11px] text-zinc-500 sm:inline sm:text-sm sm:text-current"> ({unit})</span>
               </label>
             ))}
           </div>
@@ -557,7 +558,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
       </section>
 
       {/* 가운데: 원료 표 */}
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
         <div className="mb-3 hidden gap-2 text-xs font-medium text-zinc-500 sm:grid sm:grid-cols-[minmax(8rem,1fr)_5rem_5.5rem_4rem_7rem_2rem]">
           <span>원료 이름</span>
           <span>중량 (g)</span>
@@ -638,7 +639,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                     기준표 원료: {found.name} · {sugarText(found.per100g.sugars)}
                     {found.source.type === "예상값" && <span className="text-amber-700"> (예상값)</span>}
                     {found.isSweetener && " · 대체감미료"}
-                    {found.note && <span className="text-zinc-500"> · {found.note}</span>}
+                    {found.note && <span className="hidden text-zinc-500 sm:inline"> · {found.note}</span>}
                   </p>
                 )}
                 {isOfficial && (
@@ -701,7 +702,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
         {costRows.length > 0 && (
           <div className="mt-5 rounded-xl bg-zinc-50 p-4">
             <h3 className="text-sm font-semibold text-zinc-800">내 배합 원가 · 로스율</h3>
-            <div className="mt-2 grid gap-3 text-sm sm:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <div>
                 <p className="text-xs text-zinc-500">배합 전체 (투입 {fmt(totalWeight)} g)</p>
                 <p className="text-lg font-semibold text-zinc-900">
@@ -765,7 +766,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
                         value={draft.lossRate ?? ""}
                         onChange={(e) => setLossRate(e.target.value)}
                         placeholder={estimate ? "직접 입력하면 우선" : "직접 입력"}
-                        className="w-32 rounded border border-zinc-300 bg-white px-1.5 py-1 text-sm text-zinc-900"
+                        className="w-24 rounded border border-zinc-300 bg-white px-1.5 py-1 text-sm text-zinc-900 sm:w-32"
                       />
                       <span className="text-sm text-zinc-700">%</span>
                     </label>
@@ -918,19 +919,22 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
         )}
       </section>
 
-      {/* 아래: 전체 중량, 예상 당류와 점검 버튼 (비율은 중량에서 자동 계산되어 항상 100%) */}
-      <section className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col items-start gap-2">
+      {/* 아래: 전체 중량, 예상 당류와 점검 버튼 (비율은 중량에서 자동 계산되어 항상 100%)
+          핸드폰에서는 화면 맨 아래에 붙어 있어 스크롤해도 항상 보인다. */}
+      <section className="sticky bottom-0 z-10 -mx-3 flex items-center justify-between gap-3 border-t border-zinc-200 bg-white/95 px-3 py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+        <div className="flex min-w-0 flex-col items-start gap-0.5 sm:gap-2">
           <p className="text-sm text-zinc-700">
-            전체 중량: <strong className="text-lg">{fmt(totalWeight)} g</strong>
+            <span className="sm:hidden">중량</span><span className="hidden sm:inline">전체 중량:</span>{" "}
+            <strong className="sm:text-lg">{fmt(totalWeight)} g</strong>
             {badWeight && filledRows.length > 0 && (
               <span className="text-xs text-amber-700"> · 중량을 넣지 않은 원료가 있어요</span>
             )}
           </p>
           {sugarRows.length > 0 && (
             <p className="text-sm text-zinc-700">
-              예상 당류: <strong className="text-lg">{sugarMissing ? "최소 " : ""}{sugarTotal} g</strong> / 제품 {sugarUnit}
-              {sugarMissing && <span className="text-xs text-amber-700"> · 당류 데이터 없는 원료가 있어 실제는 더 많을 수 있어요</span>}
+              <span className="sm:hidden">당류</span><span className="hidden sm:inline">예상 당류:</span>{" "}
+              <strong className="sm:text-lg">{sugarMissing ? "최소 " : ""}{sugarTotal} g</strong> / <span className="hidden sm:inline">제품 </span>{sugarUnit}
+              {sugarMissing && <span className="hidden text-xs text-amber-700 sm:inline"> · 당류 데이터 없는 원료가 있어 실제는 더 많을 수 있어요</span>}
             </p>
           )}
         </div>
@@ -938,7 +942,7 @@ function RecipeFormInner({ initial }: { initial: Draft }) {
           type="button"
           onClick={submit}
           disabled={pending}
-          className="rounded-lg bg-emerald-700 px-6 py-3 font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
+          className="shrink-0 rounded-lg bg-emerald-700 px-5 py-3 font-medium text-white hover:bg-emerald-800 disabled:opacity-60 sm:px-6"
         >
           {pending ? "점검 중…" : "점검하기"}
         </button>

@@ -76,7 +76,7 @@ export function PredictionPanel({ request }: { request: AnalyzeRequest }) {
   };
 
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+    <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold text-zinc-900">AI 제형·맛 예측</h2>
         {state.status === "done" && state.outcome.ok && (

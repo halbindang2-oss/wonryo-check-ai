@@ -251,8 +251,8 @@ export async function buildLogPdf(response: OkResponse, extras: LogExtras, fonts
   const category = [response.request?.foodCategory, response.request?.foodProduct].filter(Boolean).join(" · ");
 
   doc.setTitle(`연구일지 ${productName} ${day}`);
-  doc.setCreator("원료체크 AI");
-  doc.setProducer("원료체크 AI");
+  doc.setCreator("씨씨피헬스 연구일지");
+  doc.setProducer("씨씨피헬스 연구일지");
 
   // ── 제목 ──
   w.text("연구일지", { size: 11, bold: true, color: COLOR.green, gap: 0 });
@@ -372,12 +372,12 @@ export async function buildLogPdf(response: OkResponse, extras: LogExtras, fonts
   w.writeBox("다음에 바꿀 점", 54);
   w.table([0.25, 0.25, 0.25, 0.25], [["작성자", " ", "확인자", " "]], { size: 10 });
 
-  w.text("원료체크 AI 계산값이에요. 참고값·예상값 원료는 실제 규격서와 다를 수 있어요. 최종 판단은 시제품과 사람이 해요.", {
+  w.text("씨씨피헬스 연구일지 계산값이에요. 참고값·예상값 원료는 실제 규격서와 다를 수 있어요. 최종 판단은 시제품과 사람이 해요.", {
     size: 8,
     color: COLOR.muted,
   });
 
-  w.footer(`원료체크 AI 연구일지 · ${productName} · ${day} ${time}`);
+  w.footer(`씨씨피헬스 연구일지 · ${productName} · ${day} ${time}`);
   return doc.save();
 }
 

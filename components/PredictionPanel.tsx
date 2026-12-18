@@ -12,7 +12,7 @@ type Cached = { key: string; outcome: PredictResponse };
 type State = { status: "loading" } | { status: "done"; outcome: PredictResponse };
 
 const CONFIDENCE_STYLE: Record<Confidence, string> = {
-  상: "bg-emerald-600 text-white",
+  상: "bg-brand-600 text-white",
   중: "bg-sky-600 text-white",
   하: "bg-amber-500 text-white",
 };
@@ -20,7 +20,7 @@ const CONFIDENCE_STYLE: Record<Confidence, string> = {
 const SEVERITY_STYLE: Record<Severity, string> = {
   높음: "text-red-700",
   중간: "text-amber-700",
-  낮음: "text-zinc-500",
+  낮음: "text-stone-500",
 };
 
 function readCache(key: string): PredictResponse | null {
@@ -76,9 +76,9 @@ export function PredictionPanel({ request }: { request: AnalyzeRequest }) {
   };
 
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+    <div className="rounded-3xl border border-stone-200 bg-white p-4 sm:p-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-zinc-900">AI 제형·맛 예측</h2>
+        <h2 className="font-semibold text-stone-900">AI 제형·맛 예측</h2>
         {state.status === "done" && state.outcome.ok && (
           <span
             className={`rounded-full px-3 py-1 text-xs font-medium ${CONFIDENCE_STYLE[state.outcome.prediction.confidence]}`}
@@ -89,7 +89,7 @@ export function PredictionPanel({ request }: { request: AnalyzeRequest }) {
       </div>
 
       {state.status === "loading" && (
-        <p className="mt-4 animate-pulse text-sm text-zinc-500">
+        <p className="mt-4 animate-pulse text-sm text-stone-500">
           {slow
             ? "AI 응답이 평소보다 늦어요. 조금만 더 기다려 주세요. 왼쪽과 아래 결과는 먼저 보셔도 돼요."
             : "AI가 배합을 살펴보는 중이에요… (보통 10~30초)"}
@@ -126,27 +126,27 @@ function PredictionBody({ outcome }: { outcome: Extract<PredictResponse, { ok: t
         </p>
       )}
       <div>
-        <p className="text-xs text-zinc-500">예상 제형</p>
-        <p className="text-zinc-800">{p.formulation}</p>
+        <p className="text-xs text-stone-500">예상 제형</p>
+        <p className="text-stone-800">{p.formulation}</p>
       </div>
       <div>
-        <p className="text-xs text-zinc-500">예상 맛</p>
-        <p className="text-zinc-800">{p.taste}</p>
+        <p className="text-xs text-stone-500">예상 맛</p>
+        <p className="text-stone-800">{p.taste}</p>
       </div>
       {p.confidenceReason && (
-        <p className="text-xs text-zinc-500">확신도 이유: {p.confidenceReason}</p>
+        <p className="text-xs text-stone-500">확신도 이유: {p.confidenceReason}</p>
       )}
 
       {p.problems.length > 0 && (
         <div>
-          <p className="text-xs text-zinc-500">예상 문제점 (심각한 순, 최대 3개)</p>
+          <p className="text-xs text-stone-500">예상 문제점 (심각한 순, 최대 3개)</p>
           <ol className="mt-1 flex flex-col gap-1.5">
             {p.problems.map((x, i) => (
               <li key={i}>
                 <span className={`font-medium ${SEVERITY_STYLE[x.severity]}`}>
                   {i + 1}. {x.title} ({x.severity})
                 </span>
-                <span className="block text-zinc-700">{x.detail}</span>
+                <span className="block text-stone-700">{x.detail}</span>
               </li>
             ))}
           </ol>
@@ -155,8 +155,8 @@ function PredictionBody({ outcome }: { outcome: Extract<PredictResponse, { ok: t
 
       {p.sweetenerEffects.length > 0 && (
         <div>
-          <p className="text-xs text-zinc-500">당 감소·대체감미료로 생길 수 있는 변화</p>
-          <ul className="mt-1 list-disc pl-5 text-zinc-700">
+          <p className="text-xs text-stone-500">당 감소·대체감미료로 생길 수 있는 변화</p>
+          <ul className="mt-1 list-disc pl-5 text-stone-700">
             {p.sweetenerEffects.map((x, i) => (
               <li key={i}>{x}</li>
             ))}
@@ -166,8 +166,8 @@ function PredictionBody({ outcome }: { outcome: Extract<PredictResponse, { ok: t
 
       {p.basis.length > 0 && (
         <div>
-          <p className="text-xs text-zinc-500">근거 원료</p>
-          <ul className="mt-1 flex flex-col gap-0.5 text-zinc-700">
+          <p className="text-xs text-stone-500">근거 원료</p>
+          <ul className="mt-1 flex flex-col gap-0.5 text-stone-700">
             {p.basis.map((b, i) => (
               <li key={i}>
                 <strong>{b.ingredient}</strong> {b.ratio}% · {b.reason}
@@ -196,7 +196,7 @@ function PredictionBody({ outcome }: { outcome: Extract<PredictResponse, { ok: t
         </ul>
       )}
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-stone-400">
         AI 예측({outcome.model})은 참고용이에요. 최종 판단은 시제품과 사람이 해요.
       </p>
     </div>

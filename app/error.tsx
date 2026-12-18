@@ -10,8 +10,8 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
 
   return (
     <main className="mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-24 text-center">
-      <h1 className="text-xl font-semibold text-zinc-900">문제가 생겼어요</h1>
-      <p className="text-sm text-zinc-600">
+      <h1 className="text-xl font-semibold text-stone-900">문제가 생겼어요</h1>
+      <p className="text-sm text-stone-600">
         잠시 후 다시 시도해 주세요. 계속 같은 문제가 나오면 배합 입력 화면에서 다시 점검해 주세요.
         입력하던 배합은 이 탭에 남아 있어요.
       </p>
@@ -19,13 +19,13 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
         <button
           type="button"
           onClick={() => retry()}
-          className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+          className="rounded-full bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
         >
           다시 시도
         </button>
         <Link
           href="/check"
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
+          className="rounded-lg border border-stone-300 px-4 py-2 text-sm text-stone-700 hover:bg-stone-50"
         >
           배합 입력으로
         </Link>

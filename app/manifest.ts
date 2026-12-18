@@ -4,14 +4,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "원료체크 AI",
-    short_name: "원료체크",
+    name: "씨씨피헬스 연구일지",
+    short_name: "씨씨피헬스",
     description: "식품 원료와 배합 비율을 넣으면 완성품을 미리 점검해 주는 AI",
     start_url: "/check",
     scope: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#047857",
+    background_color: "#fffaf3",
+    theme_color: "#993c1d",
     lang: "ko",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

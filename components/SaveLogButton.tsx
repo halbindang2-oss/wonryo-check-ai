@@ -151,33 +151,33 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
   const predictionReady = Boolean(readJson<{ outcome: PredictResponse }>(PREDICTION_KEY)?.outcome.ok);
 
   return (
-    <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
+    <section className="rounded-3xl border border-brand-200 bg-brand-50 p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex-1">
-          <h2 className="font-semibold text-emerald-900">이 배합으로 만들기 · 연구일지 기록</h2>
-          <p className="mt-1 text-sm text-emerald-800">
+          <h2 className="font-semibold text-brand-900">이 배합으로 만들기 · 연구일지 기록</h2>
+          <p className="mt-1 text-sm text-brand-800">
             &quot;배합&quot;을 누르면 배합·당류·원가·표시사항·AI 예측을{" "}
             <strong>{folder ? `${folder} 폴더` : `${LOG_FOLDER} 폴더`}</strong>에 PDF로 기록해요. (목록 표·메모 파일도 함께)
           </p>
           {!folder && folderSupported && (
-            <p className="mt-1 rounded-md bg-white px-2 py-1 text-xs text-emerald-900">
+            <p className="mt-1 rounded-md bg-white px-2 py-1 text-xs text-brand-900">
               처음 한 번만: 폴더 고르기 창(바탕화면에서 열려요)에서 <strong>{SUGGESTED_PARENT}</strong> 폴더를 고르고
               &quot;폴더 선택&quot;을 눌러 주세요. 그 안의 <strong>{LOG_FOLDER}</strong> 폴더에 저장되고, 다음부터는 묻지 않고
               바로 저장해요. (웹 페이지는 보안상 폴더를 스스로 정할 수 없어 한 번 골라 주셔야 해요)
             </p>
           )}
           {folder && folderSupported && (
-            <p className="mt-1 text-xs text-emerald-800">저장 위치: {folder}</p>
+            <p className="mt-1 text-xs text-brand-800">저장 위치: {folder}</p>
           )}
           <input
             aria-label="연구일지 메모"
             value={memo}
             onChange={(e) => setMemo(e.target.value)}
             placeholder="메모 (선택) 예: 1차 시제품, 단맛 보강 필요"
-            className="mt-3 w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-emerald-600"
+            className="mt-3 w-full rounded-lg border border-brand-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-brand-600"
           />
           {!predictionReady && (
-            <p className="mt-1 text-xs text-zinc-500">AI 예측이 아직 없으면 예측 칸은 &quot;없음&quot;으로 기록돼요.</p>
+            <p className="mt-1 text-xs text-stone-500">AI 예측이 아직 없으면 예측 칸은 &quot;없음&quot;으로 기록돼요.</p>
           )}
         </div>
         <div className="flex flex-col items-stretch gap-1">
@@ -185,32 +185,32 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
             type="button"
             onClick={() => save(false)}
             disabled={busy}
-            className="rounded-lg bg-emerald-700 px-8 py-3 text-base font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+            className="rounded-full bg-brand-700 px-8 py-3 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-50"
           >
             {busy ? "기록 중…" : "배합"}
           </button>
           {folder && folderSupported && (
-            <button type="button" onClick={() => save(true)} disabled={busy} className="text-xs text-emerald-800 underline">
+            <button type="button" onClick={() => save(true)} disabled={busy} className="text-xs text-brand-800 underline">
               저장 폴더 바꿔서 기록
             </button>
           )}
         </div>
       </div>
       {message && (
-        <p className={`mt-3 text-sm ${message.tone === "ok" ? "text-emerald-800" : "text-red-700"}`}>{message.text}</p>
+        <p className={`mt-3 text-sm ${message.tone === "ok" ? "text-brand-800" : "text-red-700"}`}>{message.text}</p>
       )}
       {lastPdf && (
         <a
           href={lastPdf.url}
           target="_blank"
           rel="noopener"
-          className="mt-2 inline-block rounded-lg border border-emerald-600 bg-white px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
+          className="mt-2 inline-block rounded-lg border border-brand-600 bg-white px-4 py-2 text-sm font-medium text-brand-800 hover:bg-brand-100"
         >
           방금 저장한 PDF 열기 ({lastPdf.name})
         </a>
       )}
       {!folderSupported && (
-        <p className="mt-2 text-xs text-zinc-500">
+        <p className="mt-2 text-xs text-stone-500">
           폴더에 바로 기록하려면 크롬이나 엣지 브라우저를 써 주세요. 지금 브라우저에서는 파일로 내려받아요.
         </p>
       )}

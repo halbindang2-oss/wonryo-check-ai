@@ -143,7 +143,7 @@ export function buildLogMarkdown(response: OkResponse, extras: LogExtras, date =
   lines.push("");
 
   lines.push("## 시제품 결과 (직접 적기)", "", "- 실제 맛·식감:", "- 실제 당도(Brix)·pH:", "- 다음에 바꿀 점:", "");
-  lines.push("---", "원료체크 AI 계산값이에요. 참고값·예상값 원료는 실제 규격서와 다를 수 있어요. 최종 판단은 시제품과 사람이 해요.");
+  lines.push("---", "씨씨피헬스 연구일지 계산값이에요. 참고값·예상값 원료는 실제 규격서와 다를 수 있어요. 최종 판단은 시제품과 사람이 해요.");
   return lines.join("\n");
 }
 

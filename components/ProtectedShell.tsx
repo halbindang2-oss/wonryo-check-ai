@@ -18,7 +18,7 @@ async function Gate({ children }: { children: ReactNode }) {
 export function ProtectedShell({ children }: { children: ReactNode }) {
   return (
     <Suspense
-      fallback={<p className="px-6 py-10 text-sm text-zinc-400">로그인 정보를 확인하는 중…</p>}
+      fallback={<p className="px-6 py-10 text-sm text-stone-400">로그인 정보를 확인하는 중…</p>}
     >
       <Gate>{children}</Gate>
     </Suspense>

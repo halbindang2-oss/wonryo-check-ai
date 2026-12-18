@@ -35,33 +35,34 @@ export function AuthForm({ mode, action }: Props) {
   const t = TEXT[mode];
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-16">
-      <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
-        <p className="text-sm font-medium text-emerald-700">원료체크 AI</p>
-        <h1 className="mt-1 text-2xl font-semibold text-zinc-900">{t.title}</h1>
+    <main className="flex flex-1 items-center justify-center bg-cream-100 px-4 py-16">
+      <div className="w-full max-w-sm rounded-3xl border border-cream-200 bg-white p-6 shadow-sm sm:p-8">
+        <p className="font-serif text-xl font-bold text-brand-700">씨씨피헬스 연구일지</p>
+        <p className="mt-1 text-xs text-cream-700">건강을 설계하는 레시피</p>
+        <h1 className="mt-4 text-2xl font-semibold text-stone-900">{t.title}</h1>
 
         <form action={formAction} className="mt-6 flex flex-col gap-4">
-          <label className="flex flex-col gap-1 text-sm text-zinc-700">
+          <label className="flex flex-col gap-1 text-sm text-stone-700">
             이메일
             <input
               name="email"
               type="email"
               required
               autoComplete="email"
-              className="rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 outline-none focus:border-emerald-600"
+              className="rounded-full border border-cream-200 px-4 py-2 text-stone-900 outline-none focus:border-brand-600"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm text-zinc-700">
+          <label className="flex flex-col gap-1 text-sm text-stone-700">
             <span>
               비밀번호
-              {t.passwordHint && <span className="ml-1 text-zinc-400">({t.passwordHint})</span>}
+              {t.passwordHint && <span className="ml-1 text-stone-400">({t.passwordHint})</span>}
             </span>
             <input
               name="password"
               type="password"
               required
               autoComplete={mode === "login" ? "current-password" : "new-password"}
-              className="rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 outline-none focus:border-emerald-600"
+              className="rounded-full border border-cream-200 px-4 py-2 text-stone-900 outline-none focus:border-brand-600"
             />
           </label>
 
@@ -74,15 +75,15 @@ export function AuthForm({ mode, action }: Props) {
           <button
             type="submit"
             disabled={pending}
-            className="mt-2 rounded-lg bg-emerald-700 px-4 py-2.5 font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
+            className="mt-2 rounded-full bg-brand-700 px-4 py-2.5 font-medium text-white hover:bg-brand-800 disabled:opacity-60"
           >
             {pending ? t.pending : t.submit}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-zinc-500">
+        <p className="mt-6 text-center text-sm text-stone-500">
           {t.switchText}{" "}
-          <Link href={t.switchHref} className="font-medium text-emerald-700 hover:underline">
+          <Link href={t.switchHref} className="font-medium text-brand-700 hover:underline">
             {t.switchLink}
           </Link>
         </p>

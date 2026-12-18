@@ -156,6 +156,11 @@ function csvCell(v: string) {
 
 /** 연구일지_목록.csv에 붙일 한 줄 */
 export function buildCsvRow(response: OkResponse, extras: LogExtras, detailFile: string, date = new Date()) {
+  return buildSummaryCells(response, extras, detailFile, date).map(csvCell).join(",");
+}
+
+/** 목록 한 줄의 칸들 (CSV 목록과 엑셀 "목록" 탭이 같이 쓴다) */
+export function buildSummaryCells(response: OkResponse, extras: LogExtras, detailFile: string, date = new Date()) {
   const { result, labeling, productName } = response;
   const { day, time } = stamp(date);
   const costs = costText(response, extras);
@@ -181,5 +186,5 @@ export function buildCsvRow(response: OkResponse, extras: LogExtras, detailFile:
     extras.memo?.trim() ?? "",
     detailFile,
   ];
-  return cells.map(csvCell).join(",");
+  return cells;
 }

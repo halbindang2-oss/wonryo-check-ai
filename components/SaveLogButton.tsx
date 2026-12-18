@@ -2,7 +2,9 @@
 // 결과 화면의 "배합" 버튼: 이 배합으로 만들기로 하면 연구일지 폴더에 기록한다.
 import { useEffect, useState } from "react";
 import type { AnalyzeResponse, PredictResponse } from "@/app/check/actions";
-import { buildCsvRow, buildLogMarkdown, CSV_HEADER, safeFileName, stamp } from "@/lib/research-log";
+import { buildCsvRow, buildLogMarkdown, buildSummaryCells, CSV_HEADER, safeFileName, stamp } from "@/lib/research-log";
+import { buildSheetLines, sheetTitle } from "@/lib/research-sheet";
+import { LOG_WORKBOOK_FILE, saveToWorkbook } from "@/lib/research-workbook";
 import {
   canUseFolder,
   downloadText,
@@ -112,6 +114,17 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
         csvRow: buildCsvRow(response, extras, pdfError ? detailName : pdfName, now),
         dir,
       });
+      // 엑셀 파일: 배합마다 새 탭 (원료·단가·결과 전부). 위 저장과 따로 쓴다.
+      const book = await saveToWorkbook(
+        dir,
+        {
+          title: sheetTitle(response.productName, now),
+          summary: buildSummaryCells(response, extras, pdfError ? detailName : pdfName, now),
+          lines: buildSheetLines(response, extras, now),
+        },
+        CSV_HEADER,
+        explainWriteError,
+      );
       setFolder(result.folder);
       if (pdf && !pdfError) showPdf(pdf, pdfName, win);
       else win?.close();
@@ -128,6 +141,13 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
         );
       } else {
         done.push(`${LOG_INDEX_FILE}에 ${result.added}줄 추가${result.added > 1 ? " (전에 못 붙인 줄 포함)" : ""}`);
+      }
+      if (book.error) {
+        failed.push(
+          `${LOG_WORKBOOK_FILE} (${book.error}). 이번 탭은 기억해 두었다가 다음에 "배합"을 누를 때 함께 붙여요 (지금 ${book.pending}개 대기). 엑셀을 닫고 다시 눌러도 돼요`,
+        );
+      } else {
+        done.push(`${LOG_WORKBOOK_FILE}에 새 탭 "${book.names.join('", "')}" 추가`);
       }
       setMessage(
         failed.length === 0
@@ -157,7 +177,7 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
           <h2 className="font-semibold text-brand-900">이 배합으로 만들기 · 연구일지 기록</h2>
           <p className="mt-1 text-sm text-brand-800">
             &quot;배합&quot;을 누르면 배합·당류·원가·표시사항·AI 예측을{" "}
-            <strong>{folder ? `${folder} 폴더` : `${LOG_FOLDER} 폴더`}</strong>에 PDF로 기록해요. (목록 표·메모 파일도 함께)
+            <strong>{folder ? `${folder} 폴더` : `${LOG_FOLDER} 폴더`}</strong>에 PDF로 기록해요. 엑셀 파일({LOG_WORKBOOK_FILE})에는 배합마다 새 탭이 붙어요. (목록 표·메모 파일도 함께)
           </p>
           {!folder && folderSupported && (
             <p className="mt-1 rounded-md bg-white px-2 py-1 text-xs text-brand-900">

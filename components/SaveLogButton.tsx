@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { AnalyzeResponse, PredictResponse } from "@/app/check/actions";
 import { buildCsvRow, buildLogMarkdown, buildSummaryCells, CSV_HEADER, safeFileName, stamp } from "@/lib/research-log";
+import { saveResearchLog, type SaveLogResponse } from "@/app/logs/actions";
 import { buildSheetLines, sheetTitle } from "@/lib/research-sheet";
 import { LOG_WORKBOOK_FILE, saveToWorkbook } from "@/lib/research-workbook";
 import {
@@ -86,6 +87,13 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
     const detailName = `${baseName}.md`;
     const pdfName = `${baseName}.pdf`;
     const detailText = buildLogMarkdown(response, extras, now);
+    // 앱 계정(상단 "연구일지" 탭)에 기록: 폴더 저장과 상관없이 어느 브라우저·핸드폰에서도 한다. 폴더 고르기 창을 막지 않게 기다리지 않고 먼저 보낸다.
+    const cloudPromise: Promise<SaveLogResponse> = saveResearchLog({
+      productName: response.productName,
+      summary: buildSummaryCells(response, extras, pdfName, now),
+      lines: buildSheetLines(response, extras, now),
+    }).catch(() => ({ ok: false as const, error: "계정에 저장하지 못했어요. 인터넷 연결을 확인해 주세요." }));
+    const cloudText = (r: SaveLogResponse) => (r.ok ? "연구일지 탭에 기록" : `연구일지 탭 (${r.error})`);
     // 글꼴은 미리 받기 시작한다. (폴더 고르기 창과 동시에 진행)
     const fontsPromise = loadPdfFonts();
     fontsPromise.catch(() => {});
@@ -94,7 +102,12 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
     try {
       if (!canUseFolder()) {
         downloadText(pdfName, await makePdf());
-        setMessage({ tone: "ok", text: `이 브라우저는 폴더에 바로 쓸 수 없어 PDF(${pdfName})로 내려받았어요. ${LOG_FOLDER} 폴더로 옮겨 주세요.` });
+        const cloud = await cloudPromise;
+        setMessage({
+          tone: cloud.ok ? "ok" : "error",
+          text: `${cloud.ok ? "상단 연구일지 탭에 기록했어요. " : `${cloudText(cloud)}. `}이 브라우저는 폴더에 바로 쓸 수 없어 PDF(${pdfName})로 내려받았어요. ${LOG_FOLDER} 폴더로 옮겨 주세요.`,
+        });
+        if (cloud.ok) setMemo("");
         return;
       }
       // 폴더 고르기·권한 묻기는 버튼을 누른 직후에 해야 해서, PDF 만들기보다 먼저 연다.
@@ -131,6 +144,8 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
       // 무엇이 저장됐고 무엇이 안 됐는지 하나씩 알려 준다.
       const done: string[] = [];
       const failed: string[] = [];
+      const cloud = await cloudPromise;
+      (cloud.ok ? done : failed).push(cloudText(cloud));
       if (pdfError) failed.push(`PDF (${pdfError})`);
       else done.push(pdfName);
       if (result.detailError) failed.push(`메모 파일 (${result.detailError})`);
@@ -157,11 +172,14 @@ export function SaveLogButton({ response }: { response: OkResponse }) {
       setMemo("");
     } catch (e) {
       win?.close();
+      // 계정(연구일지 탭) 기록은 폴더와 따로 되므로 결과를 함께 알린다.
+      const cloud = await cloudPromise;
+      const cloudNote = cloud.ok ? " (상단 연구일지 탭에는 기록했어요)" : "";
       // 폴더 고르기 창에서 취소한 경우
       if (e instanceof DOMException && e.name === "AbortError") {
-        setMessage({ tone: "error", text: "폴더를 고르지 않아 기록하지 않았어요." });
+        setMessage({ tone: "error", text: `폴더를 고르지 않아 폴더에는 저장하지 않았어요.${cloudNote}` });
       } else {
-        setMessage({ tone: "error", text: `기록하지 못했어요. 폴더 권한을 확인하고 다시 눌러 주세요. (${explainWriteError(e)})` });
+        setMessage({ tone: "error", text: `폴더에 기록하지 못했어요. 폴더 권한을 확인하고 다시 눌러 주세요. (${explainWriteError(e)})${cloudNote}` });
       }
     } finally {
       setBusy(false);

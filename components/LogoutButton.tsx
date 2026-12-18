@@ -20,7 +20,7 @@ export function LogoutButton() {
     <form action={signOut} onSubmit={clearSession}>
       <button
         type="submit"
-        className="rounded-full bg-brand-100 px-4 py-1.5 text-brand-800 hover:bg-brand-200"
+        className="rounded-full bg-brand-100 px-3 py-1.5 text-brand-800 sm:px-4 hover:bg-brand-200"
       >
         로그아웃
       </button>

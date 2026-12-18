@@ -6,7 +6,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isEmailAllowed } from "@/lib/allowlist";
 
-const PROTECTED_PATHS = ["/check", "/result"];
+const PROTECTED_PATHS = ["/check", "/result", "/logs"];
 const AUTH_PATHS = ["/login", "/signup"];
 
 function matches(pathname: string, paths: string[]) {
